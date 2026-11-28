@@ -1,4 +1,4 @@
-/* Ta3lemy social news feed. Moderation uses an isolated, email-verified owner session. */
+/* Ta3lemy social news feed. Moderation uses an isolated, password-authenticated owner session. */
 (function () {
   'use strict';
 
@@ -22,9 +22,9 @@
 
   function appUser() { return window.currentUser || null; }
   async function ownerApiRequest(action, fields) {
-    if (!window.HafezOwnerAuth) throw new Error('خدمة التحقق من بريد المالك غير جاهزة؛ حدّثي الصفحة.');
+    if (!window.HafezOwnerAuth) throw new Error('خدمة دخول المالك غير جاهزة؛ حدّثي الصفحة.');
     var session = await window.HafezOwnerAuth.getVerifiedSession();
-    if (!session || !session.access_token) throw new Error('أرسلي رابط التحقق إلى بريد المالك وافتحيه أولًا.');
+    if (!session || !session.access_token) throw new Error('سجّلي دخول الإدارة بكلمة المرور أولًا من اللوحة.');
     var base = String(config.url || '').replace(/\/$/, '');
     var response = await fetch(base + '/functions/v1/social-owner-moderation', {
       method: 'POST',

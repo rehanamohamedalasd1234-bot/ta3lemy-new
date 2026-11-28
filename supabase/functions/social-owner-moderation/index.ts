@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const OWNER_USER_ID = "23119cbd-b469-44c3-89f2-f30371fd8024";
 const OWNER_EMAIL = "hafezzaza98@gmail.com";
 const ALLOWED_ORIGINS = new Set([
   "https://rehanamohamedalasd1234-bot.github.io",
@@ -48,7 +49,7 @@ async function verifyOwnerToken(request: Request, admin: ReturnType<typeof getAd
   const { data, error } = await admin.auth.getUser(token);
   const user = data && data.user;
   if (error || !user) throw new Response("Unauthorized", { status: 401 });
-  if (user.is_anonymous === true || !user.email_confirmed_at || String(user.email || "").trim().toLowerCase() !== OWNER_EMAIL) {
+  if (user.id !== OWNER_USER_ID || user.is_anonymous === true || !user.email_confirmed_at || String(user.email || "").trim().toLowerCase() !== OWNER_EMAIL) {
     throw new Response("Forbidden", { status: 403 });
   }
   return { id: user.id, email: OWNER_EMAIL };
