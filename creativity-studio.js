@@ -25,10 +25,16 @@
     onionSkin: false
   };
 
-  // AI Video Maker state
+  // AI Video Maker state (Unified Pro Text-to-Video + Image-to-Video Director)
   var aiVideoState = {
     storyboard: null,
-    durationSeconds: 60,
+    durationMode: 'auto', // 'auto' | numeric seconds
+    durationSeconds: 45,
+    sceneTimings: [],
+    visualMode: 'text_to_video', // text_to_video | image_to_video | hybrid
+    stylePreset: 'cinematic', // cinematic | educational | cartoon | space | news
+    aspectRatio: '16:9', // 16:9 | 9:16 | 1:1
+    narratorVoice: 'male', // male | female | none
     playing: false,
     paused: false,
     elapsed: 0,
@@ -37,12 +43,21 @@
     lastSpokenScene: -1,
     speechEnabled: true,
     musicEnabled: true,
-    includeDrawing: true,
+    includeDrawing: false,
+    honorsBadge: false,
     userImg: null,
+    uploadedPhotos: [],
     particles: [],
     audioCtx: null,
+    audioDest: null,
     musicTimer: null,
-    recording: false
+    activeMusicNodes: [],
+    musicGainNode: null,
+    activeVoiceSource: null,
+    recording: false,
+    activeRecorder: null,
+    bufA: null,
+    bufB: null
   };
 
   // Video Editor state (supports both uploaded videos AND long-form video creation from images/text)
@@ -116,7 +131,7 @@
     aiVideoState.raf = null;
     aiVideoState.playing = false;
     stopAiMusic();
-    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    stopAiVoiceover();
 
     cancelAnimationFrame(videoEditState.raf);
     videoEditState.raf = null;
@@ -593,8 +608,16 @@
         } else if (animState.weather === 'hearts') {
           p.y -= p.v * 0.65 * dt;
           if (p.y < -20) { p.y = H + 15; p.x = Math.random() * W; }
-          ctx.font = '18px sans-serif';
-          ctx.fillText(p.r > 4 ? '🌸' : '❤️', p.x, p.y);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(0.35 + (p.r % 2) * 0.15, 0.35 + (p.r % 2) * 0.15);
+          ctx.fillStyle = p.r > 4 ? '#f472b6' : '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(0, 14);
+          ctx.bezierCurveTo(-22, -2, -18, -20, 0, -8);
+          ctx.bezierCurveTo(18, -20, 22, -2, 0, 14);
+          ctx.fill();
+          ctx.restore();
         } else {
           // sparkles / stars
           p.phase += dt * 3;
@@ -699,47 +722,90 @@
     animState.raf = requestAnimationFrame(frame);
   }
 
-  function recordCanvasToWebm(targetCanvas, durationMs, statusEl, onDone) {
+  function recordCanvasToWebm(targetCanvas, durationMs, statusEl, onDone, opts) {
     if (!targetCanvas || typeof targetCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
       toast('المتصفح لا يدعم تسجيل الفيديو المباشر؛ جرب متصفح Chrome أو Edge حديث.');
       if (onDone) onDone();
       return null;
     }
 
-    var stream = targetCanvas.captureStream(30);
-    var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-      ? 'video/webm;codecs=vp9'
-      : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+    var options = opts || {};
+    var canvasStream = targetCanvas.captureStream(30);
+    var combinedStream = new MediaStream();
+    canvasStream.getVideoTracks().forEach(function (vt) { combinedStream.addTrack(vt); });
 
+    // Bake WebAudio voiceover + studio ambient music directly into the recorded video file
+    if (options.includeAudio !== false) {
+      ensureAiAudioGraph();
+      if (aiVideoState.audioDest && aiVideoState.audioDest.stream) {
+        aiVideoState.audioDest.stream.getAudioTracks().forEach(function (at) {
+          combinedStream.addTrack(at);
+        });
+      }
+    }
+
+    var mimeCandidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm',
+      'video/mp4'
+    ];
+    var mime = '';
+    for (var mIdx = 0; mIdx < mimeCandidates.length; mIdx++) {
+      if (MediaRecorder.isTypeSupported(mimeCandidates[mIdx])) {
+        mime = mimeCandidates[mIdx];
+        break;
+      }
+    }
+
+    var recOpts = mime ? { mimeType: mime, videoBitsPerSecond: 4500000 } : { videoBitsPerSecond: 4500000 };
     var recorder;
     try {
-      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      recorder = new MediaRecorder(combinedStream, recOpts);
     } catch (e) {
-      toast('تعذر بدء مسجل الفيديو على هذا المتصفح');
-      if (onDone) onDone();
-      return null;
+      try {
+        recorder = mime ? new MediaRecorder(combinedStream, { mimeType: mime }) : new MediaRecorder(combinedStream);
+      } catch (e2) {
+        toast('تعذر بدء مسجل الفيديو على هذا المتصفح');
+        if (onDone) onDone();
+        return null;
+      }
     }
 
     var chunks = [];
     var stopTimer = null;
+    var tickTimer = null;
+    var recStartTs = Date.now();
     recorder.ondataavailable = function (ev) {
       if (ev.data && ev.data.size > 0) chunks.push(ev.data);
     };
     recorder.onstop = function () {
       clearTimeout(stopTimer);
-      var blob = new Blob(chunks, { type: mime || 'video/webm' });
+      clearInterval(tickTimer);
+      var outMime = mime || 'video/webm';
+      var ext = outMime.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+      var blob = new Blob(chunks, { type: outMime });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'hafez-creative-video-' + Date.now() + '.webm';
+      a.download = 'hafez-pro-video-' + Date.now() + '.' + ext;
       a.click();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-      if (statusEl) statusEl.textContent = '✅ تم تجهيز وتنزيل الفيديو بنجاح!';
-      toast('🎥 تم تنزيل الفيديو على جهازك!');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      if (statusEl) statusEl.textContent = '✅ تم تجهيز وتنزيل الفيديو بجودة عالية مع الصوت (' + (blob.size / (1024 * 1024)).toFixed(1) + ' MB)!';
+      toast('🎥 تم تنزيل الفيديو الاحترافي على جهازك!');
       if (onDone) onDone();
     };
 
-    recorder.start(500);
+    recorder.start(400);
+    if (statusEl && durationMs > 0) {
+      tickTimer = setInterval(function () {
+        if (recorder.state !== 'recording') return;
+        var elMs = Date.now() - recStartTs;
+        var pct = Math.min(99, Math.round((elMs / durationMs) * 100));
+        statusEl.textContent = '🔴 جاري التسجيل والتصدير بجودة HD: ' + pct + '% (' + formatSec(elMs / 1000) + ' / ' + formatSec(durationMs / 1000) + ') — لا تغلق الصفحة';
+      }, 500);
+    }
     if (durationMs > 0) {
       stopTimer = setTimeout(function () {
         if (recorder.state === 'recording') recorder.stop();
@@ -747,6 +813,7 @@
     }
     recorder.stopAndSaveNow = function () {
       clearTimeout(stopTimer);
+      clearInterval(tickTimer);
       if (recorder.state === 'recording') recorder.stop();
     };
     return recorder;
@@ -788,48 +855,203 @@
   }
 
   // =========================================================================
-  // 3. AI Long-Duration Multi-Scene Video Renderer (30s - 180s+)
+  // 3. AI Pro Video Director & Multi-Scene Renderer (15s - 900s, HD & Audio)
   // =========================================================================
-  function startAiMusic(mood) {
-    stopAiMusic();
-    if (!aiVideoState.musicEnabled) return;
+  function isHonorsEligibleUser() {
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!aiVideoState.audioCtx) aiVideoState.audioCtx = new AC();
-      if (aiVideoState.audioCtx.state === 'suspended') aiVideoState.audioCtx.resume();
-      var scale = mood === 'space'
-        ? [261.63, 311.13, 392.0, 466.16, 523.25]
-        : (mood === 'adventure' ? [293.66, 369.99, 440.0, 587.33] : [261.63, 329.63, 392.0, 493.88, 523.25]);
-      var step = 0;
-      aiVideoState.musicTimer = setInterval(function () {
-        if (!aiVideoState.playing || aiVideoState.paused || !aiVideoState.musicEnabled) return;
-        try {
-          var ctx = aiVideoState.audioCtx;
-          var now = ctx.currentTime;
-          var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(scale[step % scale.length], now);
-          gain.gain.setValueAtTime(0.04, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.78);
-          step++;
-        } catch (e) {}
-      }, 650);
+      var u = window.currentUser || null;
+      var role = window.currentRole || (u && u.role) || 'student';
+      if (role === 'owner' || role === 'teacher') return true;
+      if (u && Number(u.points || 0) >= 500) return true;
+      var gifted = JSON.parse(localStorage.getItem('hafez_vip_video_gifted_users') || '[]');
+      if (u && Array.isArray(gifted) && (gifted.indexOf(u.uid) !== -1 || gifted.indexOf(u.name) !== -1)) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function ensureAiAudioGraph() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!aiVideoState.audioCtx) aiVideoState.audioCtx = new AC();
+    if (aiVideoState.audioCtx.state === 'suspended') {
+      try { aiVideoState.audioCtx.resume(); } catch (e) {}
+    }
+    if (!aiVideoState.audioDest && typeof aiVideoState.audioCtx.createMediaStreamDestination === 'function') {
+      try {
+        aiVideoState.audioDest = aiVideoState.audioCtx.createMediaStreamDestination();
+      } catch (e) {}
+    }
+    return aiVideoState.audioCtx;
+  }
+
+  function stopAiVoiceover() {
+    if (aiVideoState.activeVoiceSource) {
+      try {
+        aiVideoState.activeVoiceSource.stop();
+        aiVideoState.activeVoiceSource.disconnect();
+      } catch (e) {}
+      aiVideoState.activeVoiceSource = null;
+    }
+    try {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
   }
 
   function stopAiMusic() {
     clearInterval(aiVideoState.musicTimer);
     aiVideoState.musicTimer = null;
+    if (aiVideoState.musicGainNode && aiVideoState.audioCtx) {
+      try {
+        var now = aiVideoState.audioCtx.currentTime;
+        aiVideoState.musicGainNode.gain.cancelScheduledValues(now);
+        aiVideoState.musicGainNode.gain.linearRampToValueAtTime(0.0001, now + 0.14);
+      } catch (e) {}
+    }
+    var oldNodes = aiVideoState.activeMusicNodes || [];
+    aiVideoState.activeMusicNodes = [];
+    setTimeout(function () {
+      oldNodes.forEach(function (n) {
+        try { if (typeof n.stop === 'function') n.stop(); } catch (e) {}
+        try { if (typeof n.disconnect === 'function') n.disconnect(); } catch (e) {}
+      });
+    }, 170);
+    aiVideoState.musicGainNode = null;
+  }
+
+  function startAiMusic(mood) {
+    stopAiMusic();
+    if (!aiVideoState.musicEnabled) return;
+    try {
+      var ctx = ensureAiAudioGraph();
+      if (!ctx) return;
+
+      var masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      masterGain.gain.linearRampToValueAtTime(0.028, ctx.currentTime + 1.2);
+
+      var filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(580, ctx.currentTime);
+      filter.Q.setValueAtTime(0.7, ctx.currentTime);
+
+      filter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+      if (aiVideoState.audioDest) masterGain.connect(aiVideoState.audioDest);
+
+      aiVideoState.musicGainNode = masterGain;
+      aiVideoState.activeMusicNodes = [filter, masterGain];
+
+      var progressions = {
+        space: [
+          [130.81, 196.0, 246.94, 329.63],
+          [110.0, 164.81, 220.0, 293.66],
+          [146.83, 220.0, 261.63, 349.23],
+          [123.47, 196.0, 246.94, 329.63]
+        ],
+        documentary: [
+          [146.83, 220.0, 293.66, 369.99],
+          [123.47, 196.0, 246.94, 329.63],
+          [130.81, 196.0, 261.63, 329.63],
+          [110.0, 164.81, 220.0, 293.66]
+        ],
+        adventure: [
+          [130.81, 196.0, 261.63, 329.63],
+          [146.83, 220.0, 293.66, 369.99],
+          [164.81, 246.94, 329.63, 392.0],
+          [146.83, 220.0, 293.66, 349.23]
+        ],
+        mystery: [
+          [110.0, 164.81, 207.65, 261.63],
+          [98.0, 146.83, 196.0, 246.94],
+          [116.54, 174.61, 220.0, 293.66],
+          [110.0, 164.81, 220.0, 277.18]
+        ],
+        cheerful: [
+          [130.81, 196.0, 261.63, 329.63],
+          [174.61, 220.0, 261.63, 349.23],
+          [196.0, 246.94, 293.66, 392.0],
+          [130.81, 196.0, 261.63, 329.63]
+        ],
+        calm: [
+          [130.81, 196.0, 246.94, 329.63],
+          [174.61, 220.0, 261.63, 329.63],
+          [146.83, 220.0, 261.63, 329.63],
+          [196.0, 246.94, 293.66, 349.23]
+        ]
+      };
+      var chords = progressions[mood] || progressions.documentary;
+      var step = 0;
+
+      function triggerChord() {
+        var isAiActive = activeTab === 'aivideo' && aiVideoState.playing && !aiVideoState.paused;
+        var isVeActive = activeTab === 'videoedit' && videoEditState.playing;
+        if ((!isAiActive && !isVeActive) || !aiVideoState.musicEnabled || !aiVideoState.musicGainNode) return;
+        var chord = chords[step % chords.length];
+        step++;
+        var now = ctx.currentTime;
+        var chordDur = 4.2;
+        chord.forEach(function (freq, idx) {
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (idx > 0) osc.detune.setValueAtTime((idx % 2 === 0 ? 1 : -1) * 4, now);
+          var peak = idx === 0 ? 0.34 : 0.2;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 1.15);
+          g.gain.setValueAtTime(peak * 0.9, now + chordDur - 1.3);
+          g.gain.linearRampToValueAtTime(0.0001, now + chordDur + 0.1);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(now);
+          osc.stop(now + chordDur + 0.18);
+          aiVideoState.activeMusicNodes.push(osc);
+        });
+      }
+
+      triggerChord();
+      aiVideoState.musicTimer = setInterval(triggerChord, 3800);
+    } catch (e) {}
+  }
+
+  function fetchSceneTtsBuffer(text, voice) {
+    return new Promise(function (resolve) {
+      var clean = String(text || '').trim();
+      if (!clean || voice === 'none') {
+        resolve(null);
+        return;
+      }
+      var done = false;
+      var timer = setTimeout(function () {
+        if (!done) { done = true; resolve(null); }
+      }, 12000);
+
+      fetch('/api/creative/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, voice: voice === 'female' ? 'female' : 'male' })
+      }).then(function (resp) {
+        if (!resp.ok) throw new Error('tts_http_' + resp.status);
+        return resp.arrayBuffer();
+      }).then(function (arrBuf) {
+        var ctx = ensureAiAudioGraph();
+        if (!ctx || !arrBuf || arrBuf.byteLength < 64) {
+          if (!done) { done = true; clearTimeout(timer); resolve(null); }
+          return;
+        }
+        ctx.decodeAudioData(arrBuf.slice(0), function (decoded) {
+          if (!done) { done = true; clearTimeout(timer); resolve(decoded); }
+        }, function () {
+          if (!done) { done = true; clearTimeout(timer); resolve(null); }
+        });
+      }).catch(function () {
+        if (!done) { done = true; clearTimeout(timer); resolve(null); }
+      });
+    });
   }
 
   function speakArabicLine(text) {
-    if (!aiVideoState.speechEnabled || !('speechSynthesis' in window) || !text) return;
+    if (!aiVideoState.speechEnabled || aiVideoState.narratorVoice === 'none' || !('speechSynthesis' in window) || !text) return;
     try {
       window.speechSynthesis.cancel();
       var utter = new SpeechSynthesisUtterance(text);
@@ -839,12 +1061,145 @@
     } catch (e) {}
   }
 
-  function drawSceneEnvironment(ctx, scene, W, H, tGlobal) {
-    var top = scene.skyTop || '#0f172a';
-    var bot = scene.skyBottom || '#1e3a8a';
-    var gnd = scene.groundColor || '#15803d';
+  function playSceneVoiceover(scene) {
+    stopAiVoiceover();
+    if (!aiVideoState.speechEnabled || aiVideoState.narratorVoice === 'none' || !scene) return;
+    if (scene._audioBuffer) {
+      try {
+        var ctx = ensureAiAudioGraph();
+        if (!ctx) return;
+        var src = ctx.createBufferSource();
+        var gain = ctx.createGain();
+        src.buffer = scene._audioBuffer;
+        gain.gain.setValueAtTime(1.18, ctx.currentTime);
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        if (aiVideoState.audioDest) gain.connect(aiVideoState.audioDest);
+        src.onended = function () {
+          if (aiVideoState.activeVoiceSource === src) aiVideoState.activeVoiceSource = null;
+        };
+        src.start(0);
+        aiVideoState.activeVoiceSource = src;
+        return;
+      } catch (e) {}
+    }
+    if (scene.narration) speakArabicLine(scene.narration);
+  }
 
-    var sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+  function preloadSvgImage(svgStr) {
+    return new Promise(function (resolve) {
+      var s = String(svgStr || '').trim();
+      if (!s || s.indexOf('<svg') === -1) {
+        resolve(null);
+        return;
+      }
+      var settled = false;
+      var img = new Image();
+      var timer = setTimeout(function () {
+        if (!settled) { settled = true; resolve(null); }
+      }, 2600);
+      img.onload = function () {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(img); }
+      };
+      img.onerror = function () {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+      };
+      try {
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+      } catch (e) {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+      }
+    });
+  }
+
+  function preloadStoryboardMedia(storyboard, includeVoice, voiceChoice, onProgress) {
+    var scenes = (storyboard && Array.isArray(storyboard.scenes)) ? storyboard.scenes : [];
+    if (!scenes.length) return Promise.resolve();
+
+    var svgPromises = scenes.map(function (sc) {
+      return Promise.all([
+        preloadSvgImage(sc.svgArtwork).then(function (img) { sc._bgImg = img; }),
+        preloadSvgImage(sc.heroSvg).then(function (img) { sc._heroImg = img; })
+      ]);
+    });
+
+    return Promise.all(svgPromises).then(function () {
+      if (typeof onProgress === 'function') onProgress('audio_start', 0, scenes.length);
+      if (!includeVoice || voiceChoice === 'none') return;
+
+      var idx = 0;
+      function nextTts() {
+        if (idx >= scenes.length) return Promise.resolve();
+        var cur = idx++;
+        var sc = scenes[cur];
+        if (typeof onProgress === 'function') onProgress('audio_step', cur + 1, scenes.length);
+        return fetchSceneTtsBuffer(sc.narration || sc.headline || '', voiceChoice).then(function (buf) {
+          sc._audioBuffer = buf;
+          return nextTts();
+        });
+      }
+      return nextTts();
+    });
+  }
+
+  function computeSceneTimings(scenes, durationModeOrSec) {
+    var list = scenes || [];
+    if (!list.length) return { total: 30, timings: [] };
+    var n = list.length;
+    var introPad = 1.6;
+    var outroPad = 2.0;
+
+    var naturalDurs = list.map(function (sc, i) {
+      var words = String(sc.narration || sc.headline || '').trim().split(/\s+/).filter(Boolean).length;
+      var voiceLen = sc._audioBuffer && sc._audioBuffer.duration
+        ? (sc._audioBuffer.duration + 1.0)
+        : Math.max(5.0, words * 0.48 + 1.3);
+      var d = Math.max(4.6, voiceLen);
+      if (i === 0) d += introPad * 0.5;
+      if (i === n - 1) d += outroPad * 0.5;
+      return d;
+    });
+
+    var sumNatural = naturalDurs.reduce(function (a, b) { return a + b; }, 0);
+    var targetTotal = durationModeOrSec === 'auto'
+      ? Math.max(20, Math.round(sumNatural + 1.0))
+      : Math.max(15, Number(durationModeOrSec) || 45);
+
+    var scale = targetTotal / Math.max(1, sumNatural);
+    var acc = 0;
+    var timings = naturalDurs.map(function (nd, i) {
+      var d = i === n - 1 ? Math.max(3, targetTotal - acc) : nd * scale;
+      var start = acc;
+      acc += d;
+      return { startSec: start, endSec: acc, durationSec: d };
+    });
+
+    return { total: acc, timings: timings };
+  }
+
+  function getSceneAtElapsed(elapsed, scenes, timings) {
+    if (!scenes || !scenes.length) return { sIdx: 0, timeInScene: 0, sceneDur: 1, localProgress: 0 };
+    if (timings && timings.length === scenes.length) {
+      for (var i = 0; i < timings.length; i++) {
+        if (elapsed < timings[i].endSec || i === timings.length - 1) {
+          var tIn = Math.max(0, elapsed - timings[i].startSec);
+          var dur = Math.max(0.2, timings[i].durationSec);
+          return { sIdx: i, timeInScene: tIn, sceneDur: dur, localProgress: Math.min(1, tIn / dur) };
+        }
+      }
+    }
+    var eqDur = (aiVideoState.durationSeconds || 45) / scenes.length;
+    var idx = Math.min(scenes.length - 1, Math.floor(elapsed / Math.max(0.2, eqDur)));
+    var tIn2 = Math.max(0, elapsed - idx * eqDur);
+    return { sIdx: idx, timeInScene: tIn2, sceneDur: eqDur, localProgress: Math.min(1, tIn2 / Math.max(0.2, eqDur)) };
+  }
+
+  function drawSceneEnvironment(ctx, scene, W, H, tGlobal) {
+    var top = scene.skyTop || '#0b132b';
+    var bot = scene.skyBottom || '#1c2541';
+    var gnd = scene.groundColor || '#1b4332';
+
+    var sky = ctx.createLinearGradient(0, 0, 0, H * 0.78);
     sky.addColorStop(0, top);
     sky.addColorStop(1, bot);
     ctx.fillStyle = sky;
@@ -853,73 +1208,166 @@
     var env = scene.environment || 'green_meadow';
 
     if (env === 'space_cosmos') {
+      var neb = ctx.createRadialGradient(W * 0.72, H * 0.28, 20, W * 0.72, H * 0.28, W * 0.45);
+      neb.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
+      neb.addColorStop(0.5, 'rgba(14, 165, 233, 0.14)');
+      neb.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = neb;
+      ctx.fillRect(0, 0, W, H);
+
       ctx.fillStyle = '#ffffff';
-      for (var i = 0; i < 65; i++) {
-        ctx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(tGlobal * 1.4 + i));
+      for (var i = 0; i < 85; i++) {
+        ctx.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(tGlobal * 1.4 + i));
         ctx.beginPath();
-        ctx.arc((i * 113) % W, (i * 71) % H, (i % 3) * 0.8 + 0.8, 0, Math.PI * 2);
+        ctx.arc((i * 113) % W, (i * 71) % H, (i % 3) * 0.75 + 0.7, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      // Glowing curved planetary horizon
+      var planetRim = ctx.createLinearGradient(0, H * 0.74, 0, H);
+      planetRim.addColorStop(0, '#1e3a8a');
+      planetRim.addColorStop(1, '#020617');
+      ctx.fillStyle = planetRim;
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, H * 1.25, W * 0.85, H * 0.52, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
     } else if (env === 'desert_pyramids') {
-      ctx.fillStyle = gnd || '#d97706';
-      ctx.fillRect(0, H * 0.68, W, H * 0.32);
-      // Distant pyramids silhouette
-      ctx.fillStyle = '#b45309';
-      ctx.beginPath();
-      ctx.moveTo(W * 0.14, H * 0.7); ctx.lineTo(W * 0.28, H * 0.44); ctx.lineTo(W * 0.42, H * 0.7); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#92400e';
-      ctx.beginPath();
-      ctx.moveTo(W * 0.36, H * 0.7); ctx.lineTo(W * 0.52, H * 0.38); ctx.lineTo(W * 0.68, H * 0.7); ctx.closePath(); ctx.fill();
-    } else if (env === 'ocean_sea') {
-      ctx.fillStyle = '#0369a1';
-      ctx.fillRect(0, H * 0.62, W, H * 0.38);
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 3;
-      for (var wv = 0; wv < 4; wv++) {
+      var sunGlow = ctx.createRadialGradient(W * 0.78, H * 0.24, 12, W * 0.78, H * 0.24, 170);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+      sunGlow.addColorStop(0.4, 'rgba(251, 146, 60, 0.28)');
+      sunGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Layered lit + shaded Giza pyramids
+      function drawShadedPyramid(cx, baseY, halfW, height, litCol, shadeCol) {
+        ctx.fillStyle = litCol;
         ctx.beginPath();
-        var wy = H * (0.68 + wv * 0.08);
-        for (var wx = 0; wx <= W; wx += 24) {
-          var yy = wy + Math.sin(wx * 0.03 + tGlobal * 3 + wv) * 6;
+        ctx.moveTo(cx, baseY - height);
+        ctx.lineTo(cx - halfW, baseY);
+        ctx.lineTo(cx + halfW * 0.14, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = shadeCol;
+        ctx.beginPath();
+        ctx.moveTo(cx, baseY - height);
+        ctx.lineTo(cx + halfW * 0.14, baseY);
+        ctx.lineTo(cx + halfW, baseY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      drawShadedPyramid(W * 0.25, H * 0.72, W * 0.14, H * 0.28, '#eab308', '#92400e');
+      drawShadedPyramid(W * 0.52, H * 0.73, W * 0.18, H * 0.36, '#f59e0b', '#78350f');
+      drawShadedPyramid(W * 0.76, H * 0.72, W * 0.11, H * 0.22, '#fbbf24', '#9a3412');
+
+      var sand = ctx.createLinearGradient(0, H * 0.66, 0, H);
+      sand.addColorStop(0, gnd || '#d97706');
+      sand.addColorStop(1, '#78350f');
+      ctx.fillStyle = sand;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.7);
+      ctx.quadraticCurveTo(W * 0.35, H * 0.64, W * 0.7, H * 0.71);
+      ctx.quadraticCurveTo(W * 0.88, H * 0.74, W, H * 0.68);
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    } else if (env === 'ocean_sea') {
+      var sunSea = ctx.createRadialGradient(W * 0.5, H * 0.56, 10, W * 0.5, H * 0.56, 220);
+      sunSea.addColorStop(0, 'rgba(254, 249, 195, 0.8)');
+      sunSea.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = sunSea;
+      ctx.fillRect(0, 0, W, H);
+
+      var seaGrad = ctx.createLinearGradient(0, H * 0.58, 0, H);
+      seaGrad.addColorStop(0, '#0284c7');
+      seaGrad.addColorStop(0.45, '#0369a1');
+      seaGrad.addColorStop(1, '#0c4a6e');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, H * 0.58, W, H * 0.42);
+
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.32)';
+      ctx.lineWidth = 2.5;
+      for (var wv = 0; wv < 5; wv++) {
+        ctx.beginPath();
+        var wy = H * (0.64 + wv * 0.075);
+        for (var wx = 0; wx <= W; wx += 22) {
+          var yy = wy + Math.sin(wx * 0.025 + tGlobal * 2.5 + wv) * 5;
           if (wx === 0) ctx.moveTo(wx, yy); else ctx.lineTo(wx, yy);
         }
         ctx.stroke();
       }
     } else if (env === 'classroom_science' || env === 'lab_tech') {
-      ctx.fillStyle = '#14532d';
-      ctx.fillRect(W * 0.12, H * 0.12, W * 0.76, H * 0.5);
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(W * 0.12, H * 0.12, W * 0.76, H * 0.5);
-      ctx.fillStyle = gnd || '#78350f';
+      var wallGrad = ctx.createLinearGradient(0, 0, 0, H * 0.75);
+      wallGrad.addColorStop(0, env === 'lab_tech' ? '#0f172a' : '#1e293b');
+      wallGrad.addColorStop(1, env === 'lab_tech' ? '#1e1b4b' : '#334155');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle architectural grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (var gx = 0; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H * 0.75); ctx.stroke(); }
+      for (var gy = 0; gy < H * 0.75; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      var boardGrad = ctx.createLinearGradient(W * 0.14, H * 0.12, W * 0.86, H * 0.62);
+      boardGrad.addColorStop(0, env === 'lab_tech' ? '#0f766e' : '#064e3b');
+      boardGrad.addColorStop(1, env === 'lab_tech' ? '#0c4a6e' : '#022c22');
+      ctx.fillStyle = boardGrad;
+      ctx.beginPath(); ctx.roundRect(W * 0.14, H * 0.12, W * 0.72, H * 0.5, 16); ctx.fill();
+      ctx.strokeStyle = env === 'lab_tech' ? '#38bdf8' : '#b45309';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      var floorGrad = ctx.createLinearGradient(0, H * 0.72, 0, H);
+      floorGrad.addColorStop(0, gnd || '#1e293b');
+      floorGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = floorGrad;
       ctx.fillRect(0, H * 0.72, W, H * 0.28);
     } else if (env === 'night_city') {
-      ctx.fillStyle = '#1e293b';
+      var moonG = ctx.createRadialGradient(W * 0.22, H * 0.2, 8, W * 0.22, H * 0.2, 110);
+      moonG.addColorStop(0, 'rgba(254, 249, 195, 0.9)');
+      moonG.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = moonG;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, H * 0.72, W, H * 0.28);
-      var bWidths = [70, 90, 65, 110, 80, 95, 75, 100];
-      var bx = 20;
-      bWidths.forEach(function (bw, idx) {
-        var bh = 110 + ((idx * 47) % 130);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx, H * 0.72 - bh, bw - 8, bh);
-        ctx.fillStyle = '#fde047';
-        for (var wy = H * 0.72 - bh + 14; wy < H * 0.7 - 16; wy += 24) {
-          for (var wx2 = bx + 10; wx2 < bx + bw - 22; wx2 += 18) {
-            if ((wx2 + wy + idx) % 3 !== 0) ctx.fillRect(wx2, wy, 8, 12);
+      var bCount = Math.ceil(W / 86);
+      for (var bi = 0; bi < bCount; bi++) {
+        var bx = bi * 86 + 8;
+        var bw = 68;
+        var bh = 110 + ((bi * 59) % 150);
+        ctx.fillStyle = bi % 2 === 0 ? '#0f172a' : '#1e293b';
+        ctx.fillRect(bx, H * 0.72 - bh, bw, bh);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.8)';
+        for (var wy2 = H * 0.72 - bh + 14; wy2 < H * 0.7 - 16; wy2 += 24) {
+          for (var wx2 = bx + 10; wx2 < bx + bw - 14; wx2 += 16) {
+            if ((wx2 + wy2 + bi) % 3 !== 0) ctx.fillRect(wx2, wy2, 7, 11);
           }
         }
-        bx += bw + 18;
-      });
+      }
     } else {
-      // green_meadow or mountain_sunrise
-      ctx.fillStyle = '#475569';
+      // green_meadow or mountain_sunrise — rich layered rolling hills + halo sun
+      var sunM = ctx.createRadialGradient(W * 0.78, H * 0.24, 14, W * 0.78, H * 0.24, 180);
+      sunM.addColorStop(0, 'rgba(254, 240, 138, 0.82)');
+      sunM.addColorStop(0.5, 'rgba(253, 186, 116, 0.22)');
+      sunM.addColorStop(1, 'rgba(253, 186, 116, 0)');
+      ctx.fillStyle = sunM;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.55)';
       ctx.beginPath();
-      ctx.moveTo(0, H * 0.7); ctx.lineTo(W * 0.22, H * 0.45); ctx.lineTo(W * 0.48, H * 0.7); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#334155';
+      ctx.moveTo(0, H * 0.7); ctx.quadraticCurveTo(W * 0.22, H * 0.42, W * 0.48, H * 0.68);
+      ctx.quadraticCurveTo(W * 0.74, H * 0.36, W, H * 0.66);
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+      var hillGrad = ctx.createLinearGradient(0, H * 0.62, 0, H);
+      hillGrad.addColorStop(0, gnd || '#16a34a');
+      hillGrad.addColorStop(1, '#064e3b');
+      ctx.fillStyle = hillGrad;
       ctx.beginPath();
-      ctx.moveTo(W * 0.35, H * 0.7); ctx.lineTo(W * 0.65, H * 0.42); ctx.lineTo(W * 0.95, H * 0.7); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = gnd || '#16a34a';
-      ctx.fillRect(0, H * 0.68, W, H * 0.32);
+      ctx.moveTo(0, H * 0.68);
+      ctx.quadraticCurveTo(W * 0.3, H * 0.59, W * 0.65, H * 0.69);
+      ctx.quadraticCurveTo(W * 0.85, H * 0.73, W, H * 0.65);
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
     }
   }
 
@@ -928,108 +1376,162 @@
     var ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
     var x = ((el.startX != null ? el.startX : 0.2) + ((el.endX != null ? el.endX : 0.7) - (el.startX != null ? el.startX : 0.2)) * ease) * W;
     var y = ((el.startY != null ? el.startY : 0.5) + ((el.endY != null ? el.endY : 0.5) - (el.startY != null ? el.startY : 0.5)) * ease) * H;
-    var sc = Math.max(0.45, Math.min(2, Number(el.scale) || 1));
+    var sc = Math.max(0.55, Math.min(2.1, Number(el.scale) || 1.1));
     var rot = 0;
 
-    if (el.motion === 'bounce') y -= Math.abs(Math.sin(tGlobal * 4)) * 28;
-    else if (el.motion === 'float' || el.motion === 'fly') y += Math.sin(tGlobal * 3 + x * 0.01) * 14;
-    else if (el.motion === 'swim') { x += Math.sin(tGlobal * 2) * 10; y += Math.cos(tGlobal * 3) * 8; }
-    else if (el.motion === 'orbit') { x += Math.cos(tGlobal * 2) * 32; y += Math.sin(tGlobal * 2) * 20; }
-    else if (el.motion === 'pulse') sc *= 1 + Math.sin(tGlobal * 4) * 0.1;
-    else if (el.motion === 'spin') rot = tGlobal * 2;
+    if (el.motion === 'bounce') y -= Math.abs(Math.sin(tGlobal * 3.6)) * 24;
+    else if (el.motion === 'float' || el.motion === 'fly') y += Math.sin(tGlobal * 2.5 + x * 0.01) * 12;
+    else if (el.motion === 'swim') { x += Math.sin(tGlobal * 2) * 10; y += Math.cos(tGlobal * 2.8) * 8; }
+    else if (el.motion === 'orbit') { x += Math.cos(tGlobal * 1.8) * 32; y += Math.sin(tGlobal * 1.8) * 18; }
+    else if (el.motion === 'pulse') sc *= 1 + Math.sin(tGlobal * 3.2) * 0.08;
+    else if (el.motion === 'spin') rot = tGlobal * 1.6;
 
     var col = el.color || '#facc15';
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
     ctx.scale(sc, sc);
+    ctx.shadowColor = 'rgba(0,0,0,0.28)';
+    ctx.shadowBlur = 14;
 
     var type = el.type || 'star';
     if (type === 'user_art' && aiVideoState.userImg && aiVideoState.userImg.complete) {
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.beginPath();
-      ctx.roundRect(-70, -55, 140, 110, 12);
-      ctx.fill();
-      ctx.drawImage(aiVideoState.userImg, -64, -49, 128, 98);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath(); ctx.roundRect(-72, -56, 144, 112, 14); ctx.fill();
+      ctx.drawImage(aiVideoState.userImg, -66, -50, 132, 100);
     } else if (type === 'sun') {
-      ctx.fillStyle = col;
-      ctx.shadowColor = col; ctx.shadowBlur = 24;
-      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+      var sg = ctx.createRadialGradient(0, 0, 6, 0, 0, 40);
+      sg.addColorStop(0, '#fef9c3'); sg.addColorStop(0.7, col); sg.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = sg; ctx.shadowColor = col; ctx.shadowBlur = 28;
+      ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.fill();
     } else if (type === 'moon') {
       ctx.fillStyle = col || '#fef08a';
-      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(10, -6, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath(); ctx.arc(11, -6, 23, 0, Math.PI * 2); ctx.fill();
     } else if (type === 'planet' || type === 'globe') {
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(0, 0, 52, 13, -0.3, 0, Math.PI * 2); ctx.stroke();
+      var pg = ctx.createRadialGradient(-10, -12, 5, 0, 0, 36);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.35, col); pg.addColorStop(1, '#1e293b');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(0, 0, 56, 14, -0.28, 0, Math.PI * 2); ctx.stroke();
     } else if (type === 'rocket') {
       ctx.fillStyle = col || '#ef4444';
-      ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(18, 15); ctx.lineTo(-18, 15); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(-12, -14, 24, 34);
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(0, -2, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(18, -8); ctx.lineTo(-18, -8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.roundRect(-14, -10, 28, 38, 6); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 5, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col || '#ef4444';
+      ctx.beginPath(); ctx.moveTo(-14, 16); ctx.lineTo(-26, 30); ctx.lineTo(-14, 28); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14, 16); ctx.lineTo(26, 30); ctx.lineTo(14, 28); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#f97316';
-      ctx.beginPath(); ctx.moveTo(-8, 20); ctx.lineTo(0, 38 + Math.random() * 10); ctx.lineTo(8, 20); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-9, 28); ctx.lineTo(0, 48 + Math.sin(tGlobal * 24) * 6); ctx.lineTo(9, 28); ctx.closePath(); ctx.fill();
     } else if (type === 'cloud') {
-      ctx.fillStyle = col || '#ffffff';
+      ctx.fillStyle = col || 'rgba(255,255,255,0.92)';
       ctx.beginPath();
-      ctx.arc(-20, 4, 20, 0, Math.PI * 2);
-      ctx.arc(4, -6, 24, 0, Math.PI * 2);
-      ctx.arc(26, 6, 18, 0, Math.PI * 2);
+      ctx.arc(-22, 5, 21, 0, Math.PI * 2);
+      ctx.arc(4, -7, 26, 0, Math.PI * 2);
+      ctx.arc(28, 6, 19, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'tree' || type === 'palm') {
-      ctx.fillStyle = '#78350f'; ctx.fillRect(-7, 0, 14, 38);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(-7, -2, 14, 42);
       ctx.fillStyle = col || '#16a34a';
-      ctx.beginPath(); ctx.arc(0, -14, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -18, 29, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(-10, -24, 18, 0, Math.PI * 2); ctx.fill();
     } else if (type === 'house' || type === 'castle') {
-      ctx.fillStyle = '#f8fafc'; ctx.fillRect(-32, -10, 64, 46);
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(-32, -10, 64, 46, 6); ctx.fill();
       ctx.fillStyle = col || '#dc2626';
-      ctx.beginPath(); ctx.moveTo(-38, -10); ctx.lineTo(0, -42); ctx.lineTo(38, -10); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-38, -10); ctx.lineTo(0, -44); ctx.lineTo(38, -10); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#78350f'; ctx.fillRect(-9, 10, 18, 26);
     } else if (type === 'car' || type === 'bus') {
       ctx.fillStyle = col || '#f59e0b';
-      ctx.beginPath(); ctx.roundRect(-42, -16, 84, 32, 8); ctx.fill();
-      ctx.fillStyle = '#bae6fd'; ctx.fillRect(-26, -12, 22, 14); ctx.fillRect(4, -12, 22, 14);
+      ctx.beginPath(); ctx.roundRect(-44, -18, 88, 34, 10); ctx.fill();
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(-26, -13, 22, 14); ctx.fillRect(4, -13, 22, 14);
       ctx.fillStyle = '#0f172a';
       ctx.beginPath(); ctx.arc(-22, 18, 10, 0, Math.PI * 2); ctx.arc(22, 18, 10, 0, Math.PI * 2); ctx.fill();
     } else if (type === 'sailboat') {
       ctx.fillStyle = '#78350f';
-      ctx.beginPath(); ctx.moveTo(-38, 10); ctx.lineTo(38, 10); ctx.lineTo(24, 26); ctx.lineTo(-24, 26); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = col || '#ffffff';
-      ctx.beginPath(); ctx.moveTo(-2, 8); ctx.lineTo(-2, -38); ctx.lineTo(30, 8); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-40, 10); ctx.lineTo(40, 10); ctx.lineTo(24, 28); ctx.lineTo(-24, 28); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col || '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(-2, 8); ctx.lineTo(-2, -40); ctx.lineTo(32, 8); ctx.closePath(); ctx.fill();
     } else if (type === 'atom') {
-      ctx.strokeStyle = col || '#38bdf8'; ctx.lineWidth = 3;
+      ctx.strokeStyle = col || '#38bdf8'; ctx.lineWidth = 3.2;
       for (var a = 0; a < 3; a++) {
         ctx.save(); ctx.rotate((a * Math.PI) / 3);
-        ctx.beginPath(); ctx.ellipse(0, 0, 36, 12, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 0, 38, 13, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'bird') {
+      var flap = Math.sin(tGlobal * 8) * 10;
+      ctx.strokeStyle = col || '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-26, -flap); ctx.quadraticCurveTo(-12, -16, 0, 0);
+      ctx.quadraticCurveTo(12, -16, 26, -flap);
+      ctx.stroke();
+    } else if (type === 'butterfly') {
+      var wingScale = 0.55 + 0.45 * Math.abs(Math.cos(tGlobal * 7));
+      ctx.save(); ctx.scale(wingScale, 1);
+      ctx.fillStyle = col || '#f472b6';
+      ctx.beginPath(); ctx.ellipse(-16, -8, 16, 12, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(16, -8, 16, 12, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath(); ctx.ellipse(-12, 10, 11, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(12, 10, 11, 9, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(-2, -16, 4, 32);
+    } else if (type === 'fish') {
+      ctx.fillStyle = col || '#38bdf8';
+      ctx.beginPath(); ctx.ellipse(0, 0, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-42, -14); ctx.lineTo(-42, 14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(14, -4, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(15, -4, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'book') {
+      ctx.fillStyle = col || '#1e40af';
+      ctx.beginPath(); ctx.roundRect(-36, -24, 72, 48, 8); ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath(); ctx.roundRect(-30, -18, 28, 36, 4); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(2, -18, 28, 36, 4); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(10, -18, 6, 42);
+    } else if (type === 'robot' || type === 'astronaut') {
+      ctx.fillStyle = type === 'astronaut' ? '#f8fafc' : (col || '#64748b');
+      ctx.beginPath(); ctx.roundRect(-24, -26, 48, 42, 14); ctx.fill();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.roundRect(-16, -16, 32, 18, 8); ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(-6, -7, 3.5, 0, Math.PI * 2); ctx.arc(6, -7, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = type === 'astronaut' ? '#e2e8f0' : '#475569';
+      ctx.beginPath(); ctx.roundRect(-18, 18, 36, 26, 8); ctx.fill();
+    } else if (type === 'flower') {
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(-3, 0, 6, 36);
+      ctx.fillStyle = col || '#f43f5e';
+      for (var pf = 0; pf < 6; pf++) {
+        ctx.save(); ctx.rotate((pf * Math.PI) / 3);
+        ctx.beginPath(); ctx.ellipse(0, -16, 8, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'heart') {
+      ctx.fillStyle = col || '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, 22);
+      ctx.bezierCurveTo(-36, -2, -32, -30, 0, -12);
+      ctx.bezierCurveTo(32, -30, 36, -2, 0, 22);
+      ctx.fill();
+    } else if (type === 'pyramid') {
+      ctx.fillStyle = col || '#eab308';
+      ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(-38, 26); ctx.lineTo(8, 26); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(8, 26); ctx.lineTo(38, 26); ctx.closePath(); ctx.fill();
     } else {
-      // Friendly large vector icon badges for bird, butterfly, fish, robot, astronaut, book, heart, star, flower, pyramid
-      var emojiMap = {
-        bird: '🕊️', butterfly: '🦋', fish: '🐠', robot: '🤖', astronaut: '🧑‍🚀',
-        book: '📚', heart: '❤️', flower: '🌸', pyramid: '🔺', star: '⭐'
-      };
-      ctx.font = '46px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(emojiMap[type] || '✨', 0, 0);
-    }
-
-    if (el.label) {
-      ctx.font = 'bold 14px Cairo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(15,23,42,0.78)';
-      var tw = ctx.measureText(el.label).width + 18;
-      ctx.beginPath(); ctx.roundRect(-tw / 2, 34, tw, 24, 8); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(el.label, 0, 47);
+      // Crisp golden bevelled vector star (default — zero emojis)
+      ctx.fillStyle = col || '#facc15';
+      ctx.shadowColor = col || '#facc15';
+      ctx.shadowBlur = 18;
+      drawStarPath(ctx, 0, 0, 28, 12);
+      ctx.fill();
     }
 
     ctx.restore();
@@ -1042,46 +1544,466 @@
       if (weather === 'rain') {
         p.y += p.v * 3 * dt;
         if (p.y > H) { p.y = -12; p.x = Math.random() * W; }
-        ctx.strokeStyle = 'rgba(186,230,253,0.72)'; ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(186,230,253,0.65)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 5, p.y + 16); ctx.stroke();
       } else if (weather === 'snow') {
-        p.y += p.v * 0.7 * dt;
+        p.y += p.v * 0.65 * dt;
         if (p.y > H) { p.y = -10; p.x = Math.random() * W; }
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       } else if (weather === 'bubbles') {
-        p.y -= p.v * 0.8 * dt;
+        p.y -= p.v * 0.75 * dt;
         if (p.y < -16) { p.y = H + 12; p.x = Math.random() * W; }
-        ctx.strokeStyle = 'rgba(186,230,253,0.8)'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(186,230,253,0.75)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.1, 0, Math.PI * 2); ctx.stroke();
       } else if (weather === 'leaves') {
-        p.y += p.v * 0.8 * dt;
-        p.x += Math.sin(p.y * 0.02) * 1.1;
+        p.y += p.v * 0.7 * dt;
+        p.x += Math.sin(p.y * 0.02 + p.phase) * 1.1;
         if (p.y > H) { p.y = -15; p.x = Math.random() * W; }
-        ctx.font = '18px sans-serif'; ctx.fillText('🍃', p.x, p.y);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.phase + p.y * 0.015);
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.78)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       } else if (weather === 'sunbeams') {
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.06)';
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.045)';
         ctx.beginPath();
         ctx.moveTo(W * 0.85, 0); ctx.lineTo(W * 0.35, H); ctx.lineTo(W * 0.65, H); ctx.closePath(); ctx.fill();
       } else {
-        // stars / sparkles
-        p.phase += dt * 3;
-        ctx.globalAlpha = 0.2 + 0.8 * Math.abs(Math.sin(p.phase));
+        p.phase += dt * 2.6;
+        ctx.globalAlpha = 0.18 + 0.65 * Math.abs(Math.sin(p.phase));
         ctx.fillStyle = '#fde047';
-        drawStarPath(ctx, p.x, p.y, p.r * 2, p.r * 0.8);
+        drawStarPath(ctx, p.x, p.y, p.r * 1.8, p.r * 0.7);
         ctx.fill();
       }
     });
     ctx.restore();
   }
 
+  function getCanvasDimsForAspect(aspect) {
+    if (aspect === '9:16') return { w: 720, h: 1280 };
+    if (aspect === '1:1') return { w: 900, h: 900 };
+    return { w: 1280, h: 720 };
+  }
+
+  function wrapArabicLines(ctx, text, maxWidth, maxLines) {
+    var words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var lines = [];
+    var current = words[0];
+    for (var i = 1; i < words.length; i++) {
+      var testLine = current + ' ' + words[i];
+      if (ctx.measureText(testLine).width <= maxWidth) {
+        current = testLine;
+      } else {
+        lines.push(current);
+        current = words[i];
+        if (lines.length >= maxLines - 1) {
+          var rest = words.slice(i + 1).join(' ');
+          if (rest) current = (current + ' ' + rest).slice(0, 74) + '...';
+          break;
+        }
+      }
+    }
+    lines.push(current);
+    return lines.slice(0, maxLines);
+  }
+
+  function getStyleAccentPalette(stylePreset) {
+    var map = {
+      cinematic: { accent: '#f59e0b', badgeBg: 'rgba(15, 23, 42, 0.76)', tint: 'rgba(245, 158, 11, 0.04)' },
+      educational: { accent: '#10b981', badgeBg: 'rgba(6, 78, 59, 0.80)', tint: 'rgba(16, 185, 129, 0.04)' },
+      cartoon: { accent: '#ec4899', badgeBg: 'rgba(88, 28, 135, 0.76)', tint: 'rgba(236, 72, 153, 0.04)' },
+      space: { accent: '#38bdf8', badgeBg: 'rgba(15, 23, 42, 0.80)', tint: 'rgba(56, 189, 248, 0.05)' },
+      news: { accent: '#ef4444', badgeBg: 'rgba(127, 29, 29, 0.84)', tint: 'rgba(15, 23, 42, 0.04)' }
+    };
+    return map[stylePreset] || map.cinematic;
+  }
+
+  function drawKenBurnsImage(ctx, imgObj, W, H, cam, progress, isFullCover) {
+    if (!imgObj || !imgObj.complete || imgObj.naturalWidth <= 0) return;
+
+    if (!isFullCover) {
+      ctx.save();
+      ctx.filter = 'blur(26px) brightness(0.55) saturate(1.25)';
+      var bgScale = Math.max(W / imgObj.naturalWidth, H / imgObj.naturalHeight) * 1.12;
+      var bw = imgObj.naturalWidth * bgScale;
+      var bh = imgObj.naturalHeight * bgScale;
+      ctx.drawImage(imgObj, (W - bw) / 2, (H - bh) / 2, bw, bh);
+      ctx.restore();
+    }
+
+    var zoom = 1;
+    var panX = 0;
+    var panY = 0;
+    if (cam === 'zoom_in') zoom = 1.0 + progress * 0.12;
+    else if (cam === 'zoom_out') zoom = 1.13 - progress * 0.12;
+    else if (cam === 'pan_left') { zoom = 1.08; panX = (0.5 - progress) * W * 0.065; }
+    else if (cam === 'pan_right') { zoom = 1.08; panX = (progress - 0.5) * W * 0.065; }
+    else if (cam === 'diagonal_drift') { zoom = 1.04 + progress * 0.09; panX = (progress - 0.5) * W * 0.05; panY = (0.5 - progress) * H * 0.04; }
+
+    var fitCover = Math.max(W / imgObj.naturalWidth, H / imgObj.naturalHeight);
+    var fitContain = Math.min((W * 0.92) / imgObj.naturalWidth, (H * 0.82) / imgObj.naturalHeight);
+    var aspectDiff = isFullCover ? 0 : Math.abs((imgObj.naturalWidth / imgObj.naturalHeight) - (W / H));
+    var baseScale = aspectDiff > 0.55 ? fitContain : fitCover;
+
+    var dw = imgObj.naturalWidth * baseScale;
+    var dh = imgObj.naturalHeight * baseScale;
+
+    ctx.save();
+    ctx.translate(W / 2 + panX, H / 2 + panY);
+    ctx.scale(zoom, zoom);
+    if (!isFullCover && aspectDiff > 0.55) {
+      ctx.shadowColor = 'rgba(0,0,0,0.48)';
+      ctx.shadowBlur = 32;
+      ctx.beginPath();
+      ctx.roundRect(-dw / 2, -dh / 2, dw, dh, 18);
+      ctx.clip();
+    }
+    ctx.drawImage(imgObj, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  }
+
+  function renderSingleSceneLayer(ctx, W, H, scene, sIdx, localProgress, tGlobal, dt, photosList, userArtImg, particlesArr, stylePreset) {
+    var photoItem = null;
+    if (photosList && photosList.length > 0) {
+      var pIdx = (typeof scene.imageIndex === 'number' && scene.imageIndex >= 0 && scene.imageIndex < photosList.length)
+        ? scene.imageIndex
+        : (sIdx % photosList.length);
+      photoItem = photosList[pIdx] && photosList[pIdx].imgObj;
+    }
+
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    var cam = scene.camera || 'zoom_in';
+    var hasCustomBg = Boolean(scene._bgImg && scene._bgImg.complete && scene._bgImg.naturalWidth > 0);
+
+    if (photoItem && photoItem.complete && photoItem.naturalWidth > 0) {
+      drawKenBurnsImage(ctx, photoItem, W, H, cam, localProgress, false);
+    } else if (hasCustomBg) {
+      drawKenBurnsImage(ctx, scene._bgImg, W, H, cam, localProgress, true);
+
+      // Independent 3D Parallax Foreground Hero Vector Subject (if provided by AI Director)
+      if (scene._heroImg && scene._heroImg.complete && scene._heroImg.naturalWidth > 0) {
+        var heroMaxSide = Math.min(W, H) * 0.48;
+        var heroScale = Math.min(heroMaxSide / scene._heroImg.naturalWidth, heroMaxSide / scene._heroImg.naturalHeight);
+        var hw = scene._heroImg.naturalWidth * heroScale;
+        var hh = scene._heroImg.naturalHeight * heroScale;
+        var floatX = Math.sin(tGlobal * 0.9 + sIdx) * (W * 0.018);
+        var floatY = Math.cos(tGlobal * 1.4 + sIdx) * (H * 0.018);
+        var driftScale = 0.98 + Math.sin(localProgress * Math.PI) * 0.05;
+
+        ctx.save();
+        ctx.translate(W * 0.38 + floatX, H * 0.44 + floatY);
+        ctx.scale(driftScale, driftScale);
+        ctx.shadowColor = 'rgba(0,0,0,0.42)';
+        ctx.shadowBlur = 24;
+        ctx.drawImage(scene._heroImg, -hw / 2, -hh / 2, hw, hh);
+        ctx.restore();
+      }
+    } else {
+      var zoom = 1;
+      var panX = 0;
+      var panY = 0;
+      if (cam === 'zoom_in') zoom = 1 + localProgress * 0.09;
+      else if (cam === 'zoom_out') zoom = 1.09 - localProgress * 0.09;
+      else if (cam === 'pan_left') { zoom = 1.05; panX = -localProgress * 28; }
+      else if (cam === 'pan_right') { zoom = 1.05; panX = localProgress * 28; }
+      else if (cam === 'diagonal_drift') { zoom = 1.03 + localProgress * 0.07; panX = (localProgress - 0.5) * 24; panY = (0.5 - localProgress) * 14; }
+
+      ctx.translate(W / 2 + panX, H / 2 + panY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+      drawSceneEnvironment(ctx, scene, W, H, tGlobal);
+
+      var savedUserImg = aiVideoState.userImg;
+      aiVideoState.userImg = userArtImg;
+      (scene.elements || []).forEach(function (el) {
+        drawSceneElement(ctx, el, localProgress, W, H, tGlobal);
+      });
+      aiVideoState.userImg = savedUserImg;
+    }
+
+    // Optional user drawing stamp overlay when requested on top of photo/AI background
+    if ((photoItem || hasCustomBg) && userArtImg && userArtImg.complete) {
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = 'rgba(15,23,42,0.72)';
+      ctx.beginPath(); ctx.roundRect(22, 74, 134, 96, 12); ctx.fill();
+      ctx.drawImage(userArtImg, 28, 80, 122, 84);
+      ctx.restore();
+    }
+
+    // Atmospheric subtle weather particles
+    var savedParts = aiVideoState.particles;
+    aiVideoState.particles = particlesArr;
+    drawSceneWeather(ctx, scene.weather, W, H, dt);
+    aiVideoState.particles = savedParts;
+    ctx.restore();
+
+    // Soft cinematic color grading & vignette polish
+    var pal = getStyleAccentPalette(stylePreset);
+    ctx.save();
+    var vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.74);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2, 6, 23, 0.36)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = pal.tint;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  function renderProHudOverlays(ctx, W, H, scene, sIdx, scenesLen, storyboard, elapsed, totalDur, stylePreset, showHonors, localProgress) {
+    var pal = getStyleAccentPalette(stylePreset);
+    var scaleRatio = Math.min(W, H) / 720;
+    var fontBase = Math.max(17, Math.round(26 * Math.max(0.84, scaleRatio)));
+    var lp = typeof localProgress === 'number' ? localProgress : 0.5;
+
+    // 1. Sleek Top-Right Documentary Chapter Badge (Strict RTL)
+    ctx.save();
+    ctx.direction = 'rtl';
+    var headlineText = (scene.headline || scene.title || ('المشهد ' + (sIdx + 1))).slice(0, 38);
+    var chapterLabel = 'المشهد ' + (sIdx + 1) + ' من ' + scenesLen + '  |  ' + headlineText;
+    ctx.font = 'bold ' + Math.round(fontBase * 0.72) + 'px Cairo, sans-serif';
+    var badgeW = Math.min(W - 44, ctx.measureText(chapterLabel).width + 44);
+    ctx.fillStyle = pal.badgeBg;
+    ctx.beginPath();
+    ctx.roundRect(W - badgeW - 22, 20, badgeW, 40, 10);
+    ctx.fill();
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.roundRect(W - 27, 25, 4, 30, 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(chapterLabel, W - 36, 41);
+
+    // Optional Honors Seal only when toggled on by eligible user
+    if (showHonors) {
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.86)';
+      ctx.beginPath(); ctx.roundRect(22, 20, 174, 36, 10); ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 14px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('وسام المتفوقين VIP', 109, 39);
+    }
+    ctx.restore();
+
+    // 2. Animated Glass Key-Point / Fact Card (Makes topic crystal-clear!)
+    var kp = String(scene.keyPoint || '').trim();
+    if (kp && elapsed >= 1.8 && elapsed <= Math.max(2, totalDur - 2.0)) {
+      var kpAlpha = 1;
+      if (lp < 0.14) kpAlpha = Math.max(0, lp / 0.14);
+      else if (lp > 0.88) kpAlpha = Math.max(0, (1 - lp) / 0.12);
+
+      if (kpAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = kpAlpha;
+        ctx.direction = 'rtl';
+        ctx.font = 'bold ' + Math.round(fontBase * 0.78) + 'px Cairo, sans-serif';
+        var kpLabel = 'نقطة رئيسية: ' + kp.slice(0, 44);
+        var kpW = Math.min(W * 0.62, ctx.measureText(kpLabel).width + 44);
+        var slideOffset = (1 - Math.min(1, lp / 0.14)) * 28;
+        var boxX = W - kpW - 22 + slideOffset;
+        var boxY = 74;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.roundRect(boxX, boxY, kpW, 44, 10); ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = pal.accent;
+        ctx.beginPath(); ctx.roundRect(boxX + kpW - 5, boxY + 7, 4, 30, 2); ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(kpLabel, boxX + kpW - 16, boxY + 23);
+        ctx.restore();
+      }
+    }
+
+    // 3. Large Readable Bottom Documentary Subtitles (Strict RTL + Dark Scrim)
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.font = 'bold ' + fontBase + 'px Cairo, sans-serif';
+    var lines = wrapArabicLines(ctx, scene.narration || scene.title || '', W * 0.86, 2);
+    var lineH = Math.round(fontBase * 1.45);
+    var barH = lines.length > 1 ? (lineH * 2 + 28) : (lineH + 26);
+
+    var grad = ctx.createLinearGradient(0, H - barH - 46, 0, H);
+    grad.addColorStop(0, 'rgba(2, 6, 23, 0)');
+    grad.addColorStop(0.28, 'rgba(2, 6, 23, 0.74)');
+    grad.addColorStop(1, 'rgba(2, 6, 23, 0.93)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, H - barH - 46, W, barH + 46);
+
+    // Ultra-slim accent timeline bar
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(0, H - 5, W, 5);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(0, H - 5, W * Math.min(1, elapsed / Math.max(1, totalDur)), 5);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 8;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], W / 2, H - barH / 2 - 4);
+    } else if (lines.length >= 2) {
+      ctx.fillText(lines[0], W / 2, H - barH + lineH * 0.72);
+      ctx.fillText(lines[1], W / 2, H - barH + lineH * 1.72);
+    }
+    ctx.restore();
+
+    // 4. Clean 1.9s Cinematic Intro Card & 1.9s Outro Card (No boxy borders!)
+    if (elapsed < 1.9) {
+      var introAlpha = elapsed < 1.25 ? 1 : Math.max(0, 1 - (elapsed - 1.25) / 0.65);
+      ctx.save();
+      ctx.globalAlpha = introAlpha;
+      ctx.direction = 'rtl';
+      var ig = ctx.createLinearGradient(0, 0, W, H);
+      ig.addColorStop(0, '#090d1f');
+      ig.addColorStop(1, '#1e293b');
+      ctx.fillStyle = ig;
+      ctx.fillRect(0, 0, W, H);
+
+      var glowIntro = ctx.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.45, W * 0.42);
+      glowIntro.addColorStop(0, pal.tint);
+      glowIntro.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glowIntro;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath(); ctx.roundRect(W / 2 - 48, H * 0.34, 96, 4, 2); ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold ' + Math.round(fontBase * 1.65) + 'px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var titleLines = wrapArabicLines(ctx, (storyboard && storyboard.title) || 'عرض إبداعي', W * 0.8, 2);
+      titleLines.forEach(function (tl, li) {
+        ctx.fillText(tl, W / 2, H * 0.46 + li * (fontBase * 2.0));
+      });
+
+      if (storyboard && storyboard.summary) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 ' + Math.round(fontBase * 0.82) + 'px Cairo, sans-serif';
+        ctx.fillText(String(storyboard.summary).slice(0, 70), W / 2, H * 0.66);
+      }
+
+      if (showHonors && window.currentUser && window.currentUser.name) {
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold ' + Math.round(fontBase * 0.78) + 'px Cairo, sans-serif';
+        ctx.fillText('إهداء للمتفوق: ' + window.currentUser.name, W / 2, H * 0.76);
+      }
+      ctx.restore();
+    } else if (totalDur > 8 && elapsed > totalDur - 1.9) {
+      var outroAlpha = Math.min(1, (elapsed - (totalDur - 1.9)) / 0.65);
+      ctx.save();
+      ctx.globalAlpha = outroAlpha;
+      ctx.direction = 'rtl';
+      var og = ctx.createLinearGradient(0, 0, W, H);
+      og.addColorStop(0, '#0f172a');
+      og.addColorStop(1, '#064e3b');
+      ctx.fillStyle = og;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold ' + Math.round(fontBase * 1.4) + 'px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('شكراً للمشاهدة', W / 2, H * 0.44);
+
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath(); ctx.roundRect(W / 2 - 44, H * 0.51, 88, 4, 2); ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 ' + Math.round(fontBase * 0.85) + 'px Cairo, sans-serif';
+      ctx.fillText('تم الإنتاج عبر استوديو الإبداع • منصة الأستاذ حافظ التعليمية', W / 2, H * 0.59);
+      ctx.restore();
+    }
+  }
+
+  function compositeSceneTransition(mainCtx, bufA, bufB, transType, t) {
+    var W = bufA.width;
+    var H = bufA.height;
+    var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    mainCtx.clearRect(0, 0, W, H);
+
+    if (transType === 'slide') {
+      mainCtx.drawImage(bufA, -W * e, 0, W, H);
+      mainCtx.drawImage(bufB, W * (1 - e), 0, W, H);
+    } else if (transType === 'wipe') {
+      mainCtx.drawImage(bufA, 0, 0, W, H);
+      mainCtx.save();
+      mainCtx.beginPath();
+      mainCtx.rect(0, 0, W * e, H);
+      mainCtx.clip();
+      mainCtx.drawImage(bufB, 0, 0, W, H);
+      mainCtx.restore();
+    } else if (transType === 'zoom') {
+      mainCtx.save();
+      mainCtx.globalAlpha = 1 - e;
+      mainCtx.translate(W / 2, H / 2);
+      mainCtx.scale(1 + e * 0.14, 1 + e * 0.14);
+      mainCtx.drawImage(bufA, -W / 2, -H / 2, W, H);
+      mainCtx.restore();
+      mainCtx.save();
+      mainCtx.globalAlpha = e;
+      mainCtx.drawImage(bufB, 0, 0, W, H);
+      mainCtx.restore();
+    } else {
+      mainCtx.drawImage(bufA, 0, 0, W, H);
+      mainCtx.save();
+      mainCtx.globalAlpha = e;
+      mainCtx.drawImage(bufB, 0, 0, W, H);
+      mainCtx.restore();
+    }
+  }
+
+  function jumpToAiScene(idx) {
+    if (!aiVideoState.storyboard || !aiVideoState.storyboard.scenes || !aiVideoState.storyboard.scenes.length) return;
+    var scenes = aiVideoState.storyboard.scenes;
+    var safeIdx = Math.max(0, Math.min(scenes.length - 1, idx));
+    if (aiVideoState.sceneTimings && aiVideoState.sceneTimings[safeIdx]) {
+      aiVideoState.elapsed = aiVideoState.sceneTimings[safeIdx].startSec;
+    } else {
+      aiVideoState.elapsed = (safeIdx / scenes.length) * (aiVideoState.durationSeconds || 45);
+    }
+    aiVideoState.lastSpokenScene = -1;
+    aiVideoState.paused = false;
+    var playBtn = document.getElementById('csAiPlayPauseBtn');
+    if (playBtn) playBtn.textContent = '⏸ إيقاف مؤقت';
+    startAiMusic(aiVideoState.storyboard.musicMood);
+  }
+
   function startAiStoryboardPlayback() {
     cancelAnimationFrame(aiVideoState.raf);
     var cv = document.getElementById('csAiVideoCanvas');
     if (!cv || !aiVideoState.storyboard || !aiVideoState.storyboard.scenes || !aiVideoState.storyboard.scenes.length) return;
+
+    var dims = getCanvasDimsForAspect(aiVideoState.aspectRatio);
+    if (cv.width !== dims.w || cv.height !== dims.h) {
+      cv.width = dims.w;
+      cv.height = dims.h;
+    }
+    var stageWrap = document.getElementById('csAiStageWrap');
+    if (stageWrap) stageWrap.setAttribute('data-aspect', aiVideoState.aspectRatio);
+
     var ctx = cv.getContext('2d');
     var W = cv.width;
     var H = cv.height;
+
+    if (!aiVideoState.bufA) aiVideoState.bufA = document.createElement('canvas');
+    if (!aiVideoState.bufB) aiVideoState.bufB = document.createElement('canvas');
+    aiVideoState.bufA.width = W; aiVideoState.bufA.height = H;
+    aiVideoState.bufB.width = W; aiVideoState.bufB.height = H;
 
     if (aiVideoState.includeDrawing) {
       var dc = bridge().getCanvas && bridge().getCanvas();
@@ -1090,15 +2012,17 @@
         img.src = dc.toDataURL('image/png');
         aiVideoState.userImg = img;
       }
+    } else {
+      aiVideoState.userImg = null;
     }
 
     aiVideoState.particles = [];
-    for (var i = 0; i < 45; i++) {
+    for (var i = 0; i < 42; i++) {
       aiVideoState.particles.push({
         x: Math.random() * W,
         y: Math.random() * H,
-        r: 2 + Math.random() * 4,
-        v: 40 + Math.random() * 60,
+        r: 1.8 + Math.random() * 3.5,
+        v: 35 + Math.random() * 55,
         phase: Math.random() * Math.PI * 2
       });
     }
@@ -1108,6 +2032,8 @@
     aiVideoState.lastSpokenScene = -1;
     aiVideoState.lastTs = performance.now();
     startAiMusic(aiVideoState.storyboard.musicMood);
+
+    var transDur = 0.72;
 
     function tick(now) {
       if (activeTab !== 'aivideo') return;
@@ -1120,73 +2046,54 @@
           aiVideoState.elapsed = aiVideoState.durationSeconds;
           aiVideoState.paused = true;
           stopAiMusic();
+          stopAiVoiceover();
           var playBtn = document.getElementById('csAiPlayPauseBtn');
           if (playBtn) playBtn.textContent = '🔄 إعادة التشغيل';
         }
       }
 
       var scenes = aiVideoState.storyboard.scenes;
-      var sceneDur = aiVideoState.durationSeconds / scenes.length;
-      var sIdx = Math.min(scenes.length - 1, Math.floor(aiVideoState.elapsed / sceneDur));
-      var localProgress = (aiVideoState.elapsed - sIdx * sceneDur) / Math.max(0.1, sceneDur);
+      var info = getSceneAtElapsed(aiVideoState.elapsed, scenes, aiVideoState.sceneTimings);
+      var sIdx = info.sIdx;
+      var timeInScene = info.timeInScene;
+      var sceneDur = info.sceneDur;
+      var localProgress = info.localProgress;
       var scene = scenes[sIdx];
 
       if (sIdx !== aiVideoState.lastSpokenScene && !aiVideoState.paused && aiVideoState.playing) {
-        aiVideoState.lastSpokenScene = sIdx;
-        speakArabicLine(scene.narration);
-        var subEl = document.getElementById('csAiSubtitle');
-        if (subEl) subEl.textContent = scene.narration || scene.title;
-        document.querySelectorAll('[data-scene-jump]').forEach(function (b) {
-          b.classList.toggle('is-active', parseInt(b.getAttribute('data-scene-jump'), 10) === sIdx);
-        });
+        // Slight guard during first 0.5s of Intro so voice starts gracefully
+        if (!(sIdx === 0 && aiVideoState.elapsed < 0.75)) {
+          aiVideoState.lastSpokenScene = sIdx;
+          playSceneVoiceover(scene);
+          var subEl = document.getElementById('csAiSubtitle');
+          if (subEl) subEl.textContent = scene.narration || scene.title || '';
+          document.querySelectorAll('[data-scene-jump]').forEach(function (b) {
+            b.classList.toggle('is-active', parseInt(b.getAttribute('data-scene-jump'), 10) === sIdx);
+          });
+        }
       }
 
-      // Camera transform
-      ctx.save();
-      ctx.clearRect(0, 0, W, H);
-      var cam = scene.camera || 'steady';
-      var zoom = 1;
-      var panX = 0;
-      if (cam === 'zoom_in') zoom = 1 + localProgress * 0.08;
-      else if (cam === 'zoom_out') zoom = 1.08 - localProgress * 0.08;
-      else if (cam === 'pan_left') panX = -localProgress * 28;
-      else if (cam === 'pan_right') panX = localProgress * 28;
+      var photos = (aiVideoState.visualMode === 'image_to_video' || aiVideoState.visualMode === 'hybrid')
+        ? aiVideoState.uploadedPhotos
+        : [];
 
-      ctx.translate(W / 2 + panX, H / 2);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-W / 2, -H / 2);
+      if (sIdx > 0 && timeInScene < transDur && sceneDur > transDur * 1.4) {
+        var ctxA = aiVideoState.bufA.getContext('2d');
+        var ctxB = aiVideoState.bufB.getContext('2d');
+        renderSingleSceneLayer(ctxA, W, H, scenes[sIdx - 1], sIdx - 1, 1, aiVideoState.elapsed, 0, photos, aiVideoState.userImg, aiVideoState.particles, aiVideoState.stylePreset);
+        renderSingleSceneLayer(ctxB, W, H, scene, sIdx, localProgress, aiVideoState.elapsed, dt, photos, aiVideoState.userImg, aiVideoState.particles, aiVideoState.stylePreset);
+        compositeSceneTransition(ctx, aiVideoState.bufA, aiVideoState.bufB, scene.transition || 'crossfade', timeInScene / transDur);
+      } else {
+        renderSingleSceneLayer(ctx, W, H, scene, sIdx, localProgress, aiVideoState.elapsed, dt, photos, aiVideoState.userImg, aiVideoState.particles, aiVideoState.stylePreset);
+      }
 
-      drawSceneEnvironment(ctx, scene, W, H, aiVideoState.elapsed);
-      (scene.elements || []).forEach(function (el) {
-        drawSceneElement(ctx, el, localProgress, W, H, aiVideoState.elapsed);
-      });
-      drawSceneWeather(ctx, scene.weather, W, H, dt);
-      ctx.restore();
+      var showHonors = Boolean(aiVideoState.honorsBadge && isHonorsEligibleUser());
+      renderProHudOverlays(ctx, W, H, scene, sIdx, scenes.length, aiVideoState.storyboard, aiVideoState.elapsed, aiVideoState.durationSeconds, aiVideoState.stylePreset, showHonors, localProgress);
 
-      // Top scene title badge & bottom cinematic Arabic caption inside video canvas (so exported .webm has captions!)
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.fillRect(0, H - 68, W, 68);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 18px Cairo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      var caption = (scene.narration || '').slice(0, 95) + ((scene.narration || '').length > 95 ? '...' : '');
-      ctx.fillText(caption, W / 2, H - 34);
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.beginPath(); ctx.roundRect(16, 14, 240, 34, 10); ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 14px Cairo, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText('المشهد ' + (sIdx + 1) + ': ' + (scene.title || '').slice(0, 26), 244, 32);
-      ctx.restore();
-
-      // Update HUD timer & bar
       var timeLabel = document.getElementById('csAiTimeLabel');
       var progFill = document.getElementById('csAiProgressFill');
       if (timeLabel) timeLabel.textContent = formatSec(aiVideoState.elapsed) + ' / ' + formatSec(aiVideoState.durationSeconds);
-      if (progFill) progFill.style.width = ((aiVideoState.elapsed / aiVideoState.durationSeconds) * 100).toFixed(1) + '%';
+      if (progFill) progFill.style.width = ((aiVideoState.elapsed / Math.max(1, aiVideoState.durationSeconds)) * 100).toFixed(1) + '%';
 
       aiVideoState.raf = requestAnimationFrame(tick);
     }
@@ -1194,24 +2101,125 @@
     aiVideoState.raf = requestAnimationFrame(tick);
   }
 
+  function buildOfflineFallbackStoryboard(prompt, durationSeconds, photoCount, includeDrawing, stylePreset) {
+    var envs = stylePreset === 'space'
+      ? ['space_cosmos', 'night_city', 'lab_tech', 'space_cosmos']
+      : ['mountain_sunrise', 'green_meadow', 'classroom_science', 'ocean_sea', 'desert_pyramids'];
+    var cams = ['zoom_in', 'pan_right', 'diagonal_drift', 'zoom_out', 'pan_left'];
+    var trans = ['crossfade', 'slide', 'zoom', 'wipe'];
+    var count = Math.max(photoCount || 0, durationSeconds <= 30 ? 4 : 5);
+    var scenes = [];
+    var topic = (prompt || 'رحلة معرفية مشوقة').slice(0, 42);
+    for (var i = 0; i < count; i++) {
+      var elem = includeDrawing ? 'user_art' : (stylePreset === 'space' ? (i % 2 === 0 ? 'rocket' : 'planet') : (i % 2 === 0 ? 'book' : 'sun'));
+      scenes.push({
+        title: 'المشهد ' + (i + 1),
+        headline: i === 0 ? 'بداية الرحلة' : ('محطة ' + (i + 1)),
+        keyPoint: i === 0 ? ('مقدمة حول ' + topic.slice(0, 22)) : ('تفصيل بصري للمحطة ' + (i + 1)),
+        narration: i === 0
+          ? ('أهلاً بكم في عرض: ' + topic + '، حيث نستعرض معاً أهم المحطات البصرية والمعلومات المبسطة خطوة بخطوة.')
+          : ('في المشهد ' + (i + 1) + ': نواصل استكشاف تفاصيل ' + topic + ' بأسلوب علمي وبصري واضح وممتع.'),
+        environment: envs[i % envs.length],
+        skyTop: stylePreset === 'space' ? '#090d24' : '#0c4a6e',
+        skyBottom: stylePreset === 'space' ? '#1e1b4b' : '#38bdf8',
+        groundColor: '#15803d',
+        weather: stylePreset === 'cartoon' ? 'sparkles' : 'sunbeams',
+        camera: cams[i % cams.length],
+        transition: trans[i % trans.length],
+        imageIndex: photoCount > 0 ? (i % photoCount) : undefined,
+        elements: [
+          { type: elem, color: '#facc15', startX: 0.28, startY: 0.45, endX: 0.65, endY: 0.38, scale: 1.15, motion: 'float' }
+        ]
+      });
+    }
+    return {
+      title: (prompt || 'فيديو استوديو الإبداع').slice(0, 48),
+      summary: 'عرض توضيحي متزامن بالصوت والرسوم',
+      musicMood: stylePreset === 'space' ? 'space' : (stylePreset === 'educational' ? 'documentary' : 'adventure'),
+      scenes: scenes
+    };
+  }
+
+  function renderAiSceneCards(storyboard, timings) {
+    var container = document.getElementById('csAiSceneCards');
+    if (!container) return;
+    var scenes = (storyboard && storyboard.scenes) || [];
+    if (!scenes.length) {
+      container.innerHTML = '';
+      return;
+    }
+    container.innerHTML = scenes.map(function (sc, idx) {
+      var tm = timings && timings[idx];
+      var timeTag = tm ? (formatSec(tm.startSec) + ' – ' + formatSec(tm.endSec)) : ('مشهد ' + (idx + 1));
+      return '<button type="button" class="cs-scene-detail-card' + (idx === 0 ? ' is-active' : '') + '" data-scene-jump="' + idx + '">' +
+        '<div class="cs-scene-detail-top">' +
+          '<span class="cs-scene-num-tag">' + (idx + 1) + '. ' + escHtml(sc.headline || sc.title || ('المشهد ' + (idx + 1))) + '</span>' +
+          '<span class="cs-scene-time-tag">' + escHtml(timeTag) + '</span>' +
+        '</div>' +
+        (sc.keyPoint ? '<div class="cs-scene-kp-tag">📌 ' + escHtml(sc.keyPoint) + '</div>' : '') +
+        '<div class="cs-scene-narration-txt">' + escHtml(sc.narration || '') + '</div>' +
+      '</button>';
+    }).join('');
+    container.querySelectorAll('[data-scene-jump]').forEach(function (btn) {
+      btn.onclick = function () {
+        jumpToAiScene(parseInt(btn.getAttribute('data-scene-jump'), 10));
+      };
+    });
+  }
+
+  function updateAiGenProgress(stepIdx, labelText) {
+    var box = document.getElementById('csAiGenProgressBox');
+    var fill = document.getElementById('csAiGenProgressFill');
+    var txt = document.getElementById('csAiGenProgressLabel');
+    if (!box) return;
+    if (stepIdx <= 0) {
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = 'block';
+    var pctMap = { 1: 28, 2: 62, 3: 88, 4: 100 };
+    if (fill) fill.style.width = (pctMap[stepIdx] || 25) + '%';
+    if (txt) txt.textContent = labelText || '';
+    box.querySelectorAll('[data-gen-step]').forEach(function (el) {
+      var s = parseInt(el.getAttribute('data-gen-step'), 10);
+      el.classList.toggle('is-done', s < stepIdx);
+      el.classList.toggle('is-active', s === stepIdx);
+    });
+  }
+
   async function generateAiVideoFromThought() {
     var promptEl = document.getElementById('csAiPromptInput');
     var durEl = document.getElementById('csAiDurationSelect');
+    var aspectEl = document.getElementById('csAiAspectSelect');
+    var voiceEl = document.getElementById('csAiVoiceSelect');
     var statusEl = document.getElementById('csAiStatus');
     var genBtn = document.getElementById('csAiGenerateBtn');
-    if (!promptEl) return;
-    var prompt = promptEl.value.trim();
-    if (!prompt) {
+    var prompt = promptEl ? promptEl.value.trim() : '';
+
+    var needsPhotos = aiVideoState.visualMode === 'image_to_video';
+    if (needsPhotos && aiVideoState.uploadedPhotos.length === 0 && !prompt) {
+      toast('ارفع صورة واحدة على الأقل أو اكتب فكرة لتحريكها بالفيديو');
+      return;
+    }
+    if (!prompt && aiVideoState.uploadedPhotos.length === 0) {
       toast('اكتب الفكرة أو القصة أولاً لتنفيذها بالفيديو');
-      promptEl.focus();
+      if (promptEl) promptEl.focus();
       return;
     }
 
-    var durationSeconds = Number(durEl ? durEl.value : 60) || 60;
-    aiVideoState.durationSeconds = durationSeconds;
+    stopAiVoiceover();
+    stopAiMusic();
+
+    var rawDurVal = durEl ? durEl.value : 'auto';
+    aiVideoState.durationMode = rawDurVal;
+    var requestDuration = rawDurVal === 'auto' ? 45 : (Number(rawDurVal) || 45);
+
+    aiVideoState.aspectRatio = aspectEl ? aspectEl.value : '16:9';
+    aiVideoState.narratorVoice = voiceEl ? voiceEl.value : 'male';
+    aiVideoState.speechEnabled = aiVideoState.narratorVoice !== 'none';
     aiVideoState.includeDrawing = Boolean(document.getElementById('csAiIncludeDraw') && document.getElementById('csAiIncludeDraw').checked);
-    aiVideoState.speechEnabled = Boolean(document.getElementById('csAiVoiceChk') && document.getElementById('csAiVoiceChk').checked);
     aiVideoState.musicEnabled = Boolean(document.getElementById('csAiMusicChk') && document.getElementById('csAiMusicChk').checked);
+    aiVideoState.honorsBadge = Boolean(document.getElementById('csAiHonorsChk') && document.getElementById('csAiHonorsChk').checked);
 
     var refImg = '';
     if (aiVideoState.includeDrawing) {
@@ -1219,8 +2227,12 @@
       if (c) refImg = c.toDataURL('image/jpeg', 0.72);
     }
 
-    if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ جاري إخراج المشاهد...'; }
-    if (statusEl) statusEl.textContent = '⏳ يقوم المخرج الذكي الآن بكتابة السيناريو وتصميم ' + durationSeconds + ' ثانية من المشاهد المتحركة...';
+    if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ جاري الإخراج بالذكاء...'; }
+    updateAiGenProgress(1, '1️⃣ يكتب المخرج الذكي السيناريو ويرسم المشاهد التوضيحية...');
+    if (statusEl) statusEl.textContent = '';
+
+    var storyboardResult = null;
+    var usedFallback = false;
 
     try {
       var resp = await fetch('/api/creative/generate-video-script', {
@@ -1228,51 +2240,93 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: prompt,
-          durationSeconds: durationSeconds,
+          durationSeconds: requestDuration,
           includeDrawing: aiVideoState.includeDrawing,
-          referenceImageBase64: refImg
+          referenceImageBase64: refImg,
+          stylePreset: aiVideoState.stylePreset,
+          aspectRatio: aiVideoState.aspectRatio,
+          visualMode: aiVideoState.visualMode,
+          images: aiVideoState.uploadedPhotos.map(function (p) { return p.dataUrl; })
         })
       });
       var data = await resp.json();
-      if (!resp.ok || !data.storyboard) {
-        throw new Error(data.error || 'تعذر إنشاء الفيديو');
+      if (resp.ok && data.storyboard && Array.isArray(data.storyboard.scenes) && data.storyboard.scenes.length) {
+        storyboardResult = data.storyboard;
+      } else {
+        throw new Error((data && data.error) || 'تعذر الاتصال بالخادم');
       }
-
-      aiVideoState.storyboard = data.storyboard;
-      aiVideoState.durationSeconds = data.durationSeconds || durationSeconds;
-      aiVideoState.elapsed = 0;
-
-      var playerArea = document.getElementById('csAiPlayerCard');
-      if (playerArea) playerArea.style.display = 'block';
-      var titleEl = document.getElementById('csAiMovieTitle');
-      if (titleEl) titleEl.textContent = '🎬 ' + (data.storyboard.title || prompt);
-
-      var strip = document.getElementById('csAiScenesStrip');
-      if (strip) {
-        strip.innerHTML = (data.storyboard.scenes || []).map(function (sc, idx) {
-          return '<button type="button" class="cs-scene-btn' + (idx === 0 ? ' is-active' : '') + '" data-scene-jump="' + idx + '">' +
-            (idx + 1) + '. ' + escHtml(sc.title || ('مشهد ' + (idx + 1))) +
-          '</button>';
-        }).join('');
-        strip.querySelectorAll('[data-scene-jump]').forEach(function (btn) {
-          btn.onclick = function () {
-            var idx = parseInt(btn.getAttribute('data-scene-jump'), 10);
-            var total = (aiVideoState.storyboard.scenes || []).length || 1;
-            aiVideoState.elapsed = (idx / total) * aiVideoState.durationSeconds;
-            aiVideoState.lastSpokenScene = -1;
-            aiVideoState.paused = false;
-          };
-        });
-      }
-
-      if (statusEl) statusEl.textContent = '✅ تم إنتاج الفيديو (' + (data.storyboard.scenes || []).length + ' مشاهد · ' + formatSec(aiVideoState.durationSeconds) + ')!';
-      startAiStoryboardPlayback();
     } catch (err) {
-      if (statusEl) statusEl.textContent = '❌ ' + (err.message || 'حدث خطأ أثناء إنشاء الفيديو');
-      toast(err.message || 'تعذر إنشاء الفيديو');
-    } finally {
-      if (genBtn) { genBtn.disabled = false; genBtn.textContent = '✨ نفّذ الفكرة بالفيديو الآن'; }
+      usedFallback = true;
+      storyboardResult = buildOfflineFallbackStoryboard(
+        prompt,
+        requestDuration,
+        aiVideoState.uploadedPhotos.length,
+        aiVideoState.includeDrawing,
+        aiVideoState.stylePreset
+      );
     }
+
+    updateAiGenProgress(2, '2️⃣ جاري تجهيز الرسوم التوضيحية لكل مشهد بدقة HD...');
+
+    await preloadStoryboardMedia(
+      storyboardResult,
+      aiVideoState.speechEnabled,
+      aiVideoState.narratorVoice,
+      function (stage, cur, tot) {
+        if (stage === 'audio_start' && aiVideoState.speechEnabled) {
+          updateAiGenProgress(3, '3️⃣ جاري توليد التعليق الصوتي العربي بالذكاء الاصطناعي (0/' + tot + ')...');
+        } else if (stage === 'audio_step') {
+          updateAiGenProgress(3, '3️⃣ جاري تسجيل صوت المعلّق العربي للمشهد ' + cur + ' من ' + tot + '...');
+        }
+      }
+    );
+
+    var timingInfo = computeSceneTimings(
+      storyboardResult.scenes,
+      rawDurVal === 'auto' ? 'auto' : requestDuration
+    );
+    aiVideoState.storyboard = storyboardResult;
+    aiVideoState.sceneTimings = timingInfo.timings;
+    aiVideoState.durationSeconds = timingInfo.total;
+    aiVideoState.elapsed = 0;
+
+    updateAiGenProgress(4, '✅ اكتمل تجهيز الفيديو بنجاح!');
+    setTimeout(function () { updateAiGenProgress(0, ''); }, 2200);
+
+    var playerArea = document.getElementById('csAiPlayerCard');
+    if (playerArea) playerArea.style.display = 'block';
+    var titleEl = document.getElementById('csAiMovieTitle');
+    if (titleEl) titleEl.textContent = '🎬 ' + (storyboardResult.title || prompt || 'عرض إبداعي');
+
+    var strip = document.getElementById('csAiScenesStrip');
+    if (strip) {
+      strip.innerHTML = (storyboardResult.scenes || []).map(function (sc, idx) {
+        return '<button type="button" class="cs-scene-btn' + (idx === 0 ? ' is-active' : '') + '" data-scene-jump="' + idx + '">' +
+          (idx + 1) + '. ' + escHtml(sc.headline || sc.title || ('مشهد ' + (idx + 1))) +
+        '</button>';
+      }).join('');
+      strip.querySelectorAll('[data-scene-jump]').forEach(function (btn) {
+        btn.onclick = function () {
+          jumpToAiScene(parseInt(btn.getAttribute('data-scene-jump'), 10));
+        };
+      });
+    }
+
+    renderAiSceneCards(storyboardResult, timingInfo.timings);
+
+    var voiceCount = (storyboardResult.scenes || []).filter(function (sc) { return Boolean(sc._audioBuffer); }).length;
+    var artCount = (storyboardResult.scenes || []).filter(function (sc) { return Boolean(sc._bgImg); }).length;
+    if (statusEl) {
+      statusEl.textContent = (usedFallback ? '✅ عرض محلي HD (' : '✅ تم الإخراج بالذكاء الاحترافي HD (') +
+        (storyboardResult.scenes || []).length + ' مشاهد' +
+        (artCount ? ' · ' + artCount + ' لوحات مرسومة' : '') +
+        (voiceCount ? ' · صوت عربي احترافي متزامن' : '') +
+        ' · ' + formatSec(aiVideoState.durationSeconds) + ')';
+    }
+
+    startAiStoryboardPlayback();
+
+    if (genBtn) { genBtn.disabled = false; genBtn.textContent = '✨ أنشئ الفيديو الاحترافي الآن (مجاناً)'; }
   }
 
   // =========================================================================
@@ -1356,84 +2410,34 @@
   }
 
   function renderGeneratedSceneFrameToOffscreen(ctx, W, H, scene, sIdx, scenesLen, localProgress, dt) {
-    // Use uploaded photo with cinematic Ken Burns pan/zoom if present, otherwise draw AI environment
-    var photos = videoEditState.uploadedPhotos;
-    var photoItem = null;
-    if (photos && photos.length > 0) {
-      var pIdx = (typeof scene.imageIndex === 'number' && scene.imageIndex >= 0 && scene.imageIndex < photos.length)
-        ? scene.imageIndex
-        : (sIdx % photos.length);
-      photoItem = photos[pIdx] && photos[pIdx].imgObj;
-    }
-
-    ctx.save();
-    ctx.clearRect(0, 0, W, H);
-    var cam = scene.camera || 'zoom_in';
-    var zoom = 1;
-    var panX = 0;
-    if (cam === 'zoom_in') zoom = 1 + localProgress * 0.1;
-    else if (cam === 'zoom_out') zoom = 1.1 - localProgress * 0.1;
-    else if (cam === 'pan_left') panX = -localProgress * 30;
-    else if (cam === 'pan_right') panX = localProgress * 30;
-
-    ctx.translate(W / 2 + panX, H / 2);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-W / 2, -H / 2);
-
-    if (photoItem && photoItem.complete && photoItem.naturalWidth > 0) {
-      // Dark backdrop + full-bleed cover fit of the uploaded photo
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, W, H);
-      var fit = Math.max(W / photoItem.naturalWidth, H / photoItem.naturalHeight);
-      var dw = photoItem.naturalWidth * fit;
-      var dh = photoItem.naturalHeight * fit;
-      ctx.drawImage(photoItem, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      // Soft cinematic gradient scrim for caption legibility
-      var scrim = ctx.createLinearGradient(0, H * 0.55, 0, H);
-      scrim.addColorStop(0, 'rgba(15,23,42,0)');
-      scrim.addColorStop(1, 'rgba(15,23,42,0.58)');
-      ctx.fillStyle = scrim;
-      ctx.fillRect(0, 0, W, H);
-    } else {
-      drawSceneEnvironment(ctx, scene, W, H, videoEditState.genElapsed);
-    }
-
-    // Animated elements (if user drawing is included or no photo covers them)
-    var savedUserImg = aiVideoState.userImg;
-    aiVideoState.userImg = videoEditState.genUserImg;
-    (scene.elements || []).forEach(function (el) {
-      if (photoItem && el.type !== 'user_art' && el.type !== 'star' && el.type !== 'sun' && el.type !== 'bird' && el.type !== 'butterfly') {
-        return; // keep uploaded photo clear and uncluttered
-      }
-      drawSceneElement(ctx, el, localProgress, W, H, videoEditState.genElapsed);
-    });
-    aiVideoState.userImg = savedUserImg;
-
-    // Weather particles
-    var savedParts = aiVideoState.particles;
-    aiVideoState.particles = videoEditState.genParticles;
-    drawSceneWeather(ctx, scene.weather, W, H, dt);
-    aiVideoState.particles = savedParts;
-    ctx.restore();
-
-    // Cinematic Arabic caption & scene header
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.fillRect(0, H - 62, W, 62);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 16px Cairo, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    var caption = (scene.narration || '').slice(0, 92) + ((scene.narration || '').length > 92 ? '...' : '');
-    ctx.fillText(caption, W / 2, H - 31);
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
-    ctx.beginPath(); ctx.roundRect(14, 12, 230, 30, 8); ctx.fill();
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 13px Cairo, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('المشهد ' + (sIdx + 1) + '/' + scenesLen + ': ' + (scene.title || '').slice(0, 22), 232, 27);
-    ctx.restore();
+    renderSingleSceneLayer(
+      ctx,
+      W,
+      H,
+      scene,
+      sIdx,
+      localProgress,
+      videoEditState.genElapsed,
+      dt,
+      videoEditState.uploadedPhotos,
+      videoEditState.genUserImg,
+      videoEditState.genParticles,
+      'cinematic'
+    );
+    renderProHudOverlays(
+      ctx,
+      W,
+      H,
+      scene,
+      sIdx,
+      scenesLen,
+      videoEditState.storyboard,
+      videoEditState.genElapsed,
+      videoEditState.genDuration,
+      'cinematic',
+      false,
+      localProgress
+    );
   }
 
   async function generateLongVideoInEditor() {
@@ -1487,6 +2491,8 @@
       if (!resp.ok || !data.storyboard) {
         throw new Error(data.error || 'تعذر إنشاء الفيديو');
       }
+
+      await preloadStoryboardMedia(data.storyboard, false, 'none');
 
       if (videoEditState.videoEl) {
         try { videoEditState.videoEl.pause(); } catch (e) {}
@@ -2179,60 +3185,113 @@
         '</div>' +
       '</div>';
 
-    // Panel 3: AI Long-Form Video Maker
+    // Panel 3: Unified Pro AI Video Maker (Custom Vector Illustration + AI Voiceover + Image-to-Video — 100% Free)
     var aiPanel = document.createElement('div');
     aiPanel.id = 'csPanel_aivideo';
     aiPanel.className = 'cs-panel';
     aiPanel.innerHTML =
       '<div class="cs-card">' +
-        '<h3 class="cs-card-title">🎥 نفّذ أي فكرة بالفيديو وبمدة طويلة</h3>' +
-        '<p class="cs-sub-text">اكتب أي قصة أو فكرة علمية أو مشهد تتخيله، واختر المدة (حتى 3 دقائق كاملة)، وسيُخرجها الاستوديو فوراً في فيديو متعدد المشاهد بالصوت العربي والموسيقى.</p>' +
-        '<div class="cs-controls-row" style="margin-top:0;margin-bottom:10px;">' +
-          '<button type="button" class="cs-tool-chip" data-ai-idea="رحلة صاروخ تعليمية لاستكشاف الفضاء والكواكب والقمر">🚀 رحلة فضاء</button>' +
-          '<button type="button" class="cs-tool-chip" data-ai-idea="قصة دورة الماء في الطبيعة وتكون السحب والأمطار فوق الحقول">💧 دورة الماء</button>' +
-          '<button type="button" class="cs-tool-chip" data-ai-idea="جولة ممتعة عند أهرامات الجيزة ونهر النيل الخالد">🏺 مصر والنيل</button>' +
-          '<button type="button" class="cs-tool-chip" data-ai-idea="حكاية تعاون النحلة والغابة الخضراء للأطفال">🌿 قصة الغابة</button>' +
+        '<div class="cs-card-header">' +
+          '<h3 class="cs-card-title">🎥 استوديو الفيديو الذكي الاحترافي (مجاناً لجميع الحسابات)</h3>' +
         '</div>' +
-        '<textarea id="csAiPromptInput" class="cs-textarea" placeholder="اكتب فكرتك هنا بالتفصيل... مثال: قصة طالب يبتكر روبوتاً يساعد زملاءه في المدرسة ويسافران في جولة حول العالم"></textarea>' +
+        '<p class="cs-sub-text">اكتب أي موضوع أو درس أو قصة ليقوم المخرج الذكي برسم مشاهد توضيحية احترافية لكل لقطة، مع تعليق صوتي عربي واضح ومتزامن وموسيقى هادئة، أو ارفع صورك لتحريكها بدقة HD.</p>' +
+        '<div class="cs-ai-mode-bar">' +
+          '<button type="button" class="cs-ai-mode-btn is-active" data-ai-vmode="text_to_video">✍️ نص إلى فيديو</button>' +
+          '<button type="button" class="cs-ai-mode-btn" data-ai-vmode="image_to_video">🖼️ تحريك صورة / صور</button>' +
+          '<button type="button" class="cs-ai-mode-btn" data-ai-vmode="hybrid">✨ دمج رسمتي + صور + نص</button>' +
+        '</div>' +
+        '<div id="csAiPhotoBox" style="display:none;margin-bottom:10px;">' +
+          '<div class="cs-controls-row" style="margin-top:0;margin-bottom:6px;">' +
+            '<label class="cs-btn cs-btn-accent" style="display:inline-flex;align-items:center;">📤 اختر صورة أو صور للتحريك<input type="file" id="csAiImagesInput" accept="image/*" multiple style="display:none;"></label>' +
+            '<span id="csAiImagesCount" class="cs-sub-text" style="margin:0;">لم تُرفع صور بعد (يمكنك رفع صورة واحدة لتحريكها أو حتى 12 صورة متتابعة)</span>' +
+          '</div>' +
+          '<div id="csAiImagesStrip" class="cs-ve-images-strip"></div>' +
+        '</div>' +
+        '<div class="cs-controls-row" style="margin-top:0;margin-bottom:10px;">' +
+          '<button type="button" class="cs-tool-chip" data-ai-idea="رحلة صاروخ تعليمية لاستكشاف الفضاء والكواكب والمجموعة الشمسية بأسلوب وثائقي مشوق">🚀 رحلة فضاء</button>' +
+          '<button type="button" class="cs-tool-chip" data-ai-idea="شرح دورة الماء في الطبيعة من التبخر إلى السحب والأمطار فوق الأرض">💧 دورة الماء</button>' +
+          '<button type="button" class="cs-tool-chip" data-ai-idea="جولة تاريخية مشوقة عند أهرامات الجيزة ونهر النيل الخالد والحضارة المصرية">🏺 مصر والنيل</button>' +
+          '<button type="button" class="cs-tool-chip" data-ai-idea="شرح مبسط لتركيب الذرة والطاقة الشمسية النظيفة لطلاب العلوم">⚛️ العلوم والذرة</button>' +
+        '</div>' +
+        '<textarea id="csAiPromptInput" class="cs-textarea" placeholder="اكتب فكرتك أو موضوع الشرح بالتفصيل... مثال: شرح ظاهرة الكسوف والخسوف بطريقة بصرية مبسطة للطلاب"></textarea>' +
+        '<label class="cs-field-label">النمط الإخراجي للفيديو</label>' +
+        '<div class="cs-style-grid">' +
+          '<button type="button" class="cs-style-chip is-active" data-ai-style="cinematic">🎬 سينمائي دافئ</button>' +
+          '<button type="button" class="cs-style-chip" data-ai-style="educational">🎓 وثائقي تعليمي</button>' +
+          '<button type="button" class="cs-style-chip" data-ai-style="cartoon">🎨 قصصي مصوّر</button>' +
+          '<button type="button" class="cs-style-chip" data-ai-style="space">🌌 فضائي مضيء</button>' +
+          '<button type="button" class="cs-style-chip" data-ai-style="news">📰 تقرير معرفي</button>' +
+        '</div>' +
         '<div class="cs-controls-row">' +
           '<div style="flex:1 1 180px;">' +
-            '<label class="cs-field-label" style="margin-top:0;">مدة الفيديو المطلوبة</label>' +
+            '<label class="cs-field-label" style="margin-top:0;">المدة والمزامنة</label>' +
             '<select id="csAiDurationSelect" class="cs-select">' +
-              '<option value="30">30 ثانية</option>' +
-              '<option value="60" selected>60 ثانية — دقيقة كاملة</option>' +
+              '<option value="auto" selected>تلقائي متزامن مع الصوت (موصى به)</option>' +
+              '<option value="30">30 ثانية — موجز</option>' +
+              '<option value="45">45 ثانية — مثالي</option>' +
+              '<option value="60">60 ثانية — دقيقة كاملة</option>' +
+              '<option value="90">90 ثانية — دقيقة ونصف</option>' +
               '<option value="120">120 ثانية — دقيقتان</option>' +
               '<option value="180">180 ثانية — 3 دقائق</option>' +
               '<option value="300">300 ثانية — 5 دقائق</option>' +
-              '<option value="600">600 ثانية — 10 دقائق</option>' +
-              '<option value="900">900 ثانية — 15 دقيقة (أقصى مدة)</option>' +
             '</select>' +
           '</div>' +
-          '<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 240px;font-size:13px;font-weight:600;">' +
-            '<label><input type="checkbox" id="csAiIncludeDraw" checked> إدراج رسمتي/صورتي الحالية في الفيديو</label>' +
-            '<label><input type="checkbox" id="csAiVoiceChk" checked> تشغيل التعليق الصوتي العربي</label>' +
-            '<label><input type="checkbox" id="csAiMusicChk" checked> موسيقى خلفية هادئة</label>' +
+          '<div style="flex:1 1 160px;">' +
+            '<label class="cs-field-label" style="margin-top:0;">صوت المعلّق العربي</label>' +
+            '<select id="csAiVoiceSelect" class="cs-select">' +
+              '<option value="male" selected>🎙️ معلّق وثائقي (صوت ذكوري طبيعي)</option>' +
+              '<option value="female">🎙️ معلّقة تعليمية (صوت نسائي واضح)</option>' +
+              '<option value="none">🎵 موسيقى هادئة بدون تعليق صوتي</option>' +
+            '</select>' +
+          '</div>' +
+          '<div style="flex:1 1 160px;">' +
+            '<label class="cs-field-label" style="margin-top:0;">الأبعاد والدقة (HD)</label>' +
+            '<select id="csAiAspectSelect" class="cs-select">' +
+              '<option value="16:9" selected>16:9 أفقي HD (1280×720)</option>' +
+              '<option value="9:16">9:16 طولي ريلز/شورتس (720×1280)</option>' +
+              '<option value="1:1">1:1 مربع (900×900)</option>' +
+            '</select>' +
           '</div>' +
         '</div>' +
-        '<div class="cs-controls-row">' +
-          '<button type="button" class="cs-btn cs-btn-primary" id="csAiGenerateBtn" style="flex:1;">✨ نفّذ الفكرة بالفيديو الآن</button>' +
+        '<div class="cs-controls-row" style="gap:16px;font-size:13px;font-weight:600;">' +
+          '<label><input type="checkbox" id="csAiMusicChk" checked> 🎶 موسيقى خلفية هادئة مدمجة بالتصدير</label>' +
+          '<label><input type="checkbox" id="csAiIncludeDraw"> 🎨 إدراج رسمتي الحالية من اللوحة</label>' +
+          '<label><input type="checkbox" id="csAiHonorsChk"> 👑 إظهار شارة المتفوقين VIP</label>' +
         '</div>' +
-        '<div id="csAiStatus" class="cs-sub-text" style="margin-top:8px;"></div>' +
+        '<div class="cs-controls-row">' +
+          '<button type="button" class="cs-btn cs-btn-primary" id="csAiGenerateBtn" style="flex:1;">✨ أنشئ الفيديو الاحترافي الآن (مجاناً)</button>' +
+        '</div>' +
+        '<div id="csAiGenProgressBox" class="cs-gen-progress-box" style="display:none;">' +
+          '<div class="cs-gen-steps-row">' +
+            '<span class="cs-gen-step" data-gen-step="1">1. السيناريو والمشاهد</span>' +
+            '<span class="cs-gen-step" data-gen-step="2">2. الرسوم التوضيحية</span>' +
+            '<span class="cs-gen-step" data-gen-step="3">3. الصوت العربي</span>' +
+          '</div>' +
+          '<div class="cs-progress-track" style="margin-top:8px;"><div id="csAiGenProgressFill" class="cs-progress-fill"></div></div>' +
+          '<div id="csAiGenProgressLabel" class="cs-sub-text" style="margin:6px 0 0;font-weight:700;"></div>' +
+        '</div>' +
+        '<div id="csAiStatus" class="cs-sub-text" style="margin-top:8px;font-weight:700;"></div>' +
       '</div>' +
       '<div class="cs-card" id="csAiPlayerCard" style="display:none;">' +
         '<div class="cs-card-header">' +
           '<h3 class="cs-card-title" id="csAiMovieTitle">🎬 العرض السينمائي</h3>' +
-          '<span id="csAiTimeLabel" style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;">00:00 / 01:00</span>' +
+          '<span id="csAiTimeLabel" style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;">00:00 / 00:45</span>' +
         '</div>' +
-        '<canvas id="csAiVideoCanvas" class="cs-stage-canvas" width="960" height="540"></canvas>' +
+        '<div id="csAiStageWrap" class="cs-stage-wrap" data-aspect="16:9">' +
+          '<canvas id="csAiVideoCanvas" class="cs-stage-canvas" width="1280" height="720"></canvas>' +
+        '</div>' +
         '<div class="cs-progress-track"><div id="csAiProgressFill" class="cs-progress-fill"></div></div>' +
         '<div id="csAiSubtitle" class="cs-subtitle-bar">...</div>' +
         '<div id="csAiScenesStrip" class="cs-scene-strip"></div>' +
         '<div class="cs-controls-row">' +
           '<button type="button" class="cs-btn cs-btn-primary" id="csAiPlayPauseBtn">⏸ إيقاف مؤقت</button>' +
           '<button type="button" class="cs-btn" id="csAiRestartBtn">⏮ من البداية</button>' +
-          '<button type="button" class="cs-btn cs-btn-accent" id="csAiRecordBtn">⬇️ تسجيل وتنزيل الفيديو كاملاً (.webm)</button>' +
+          '<button type="button" class="cs-btn cs-btn-accent" id="csAiRecordBtn">⬇️ تسجيل وتنزيل HD بالصوت</button>' +
+          '<button type="button" class="cs-btn cs-btn-warn" id="csAiStopRecBtn" style="display:none;">⏹️ إنهاء وحفظ الآن</button>' +
         '</div>' +
-        '<div id="csAiRecordStatus" class="cs-sub-text" style="margin-top:6px;"></div>' +
+        '<div id="csAiRecordStatus" class="cs-record-status-box" style="display:none;"></div>' +
+        '<div class="cs-field-label" style="margin-top:14px;">📑 خطة المشاهد والتعليق الصوتي (اضغط على أي مشهد للانتقال إليه مباشرة)</div>' +
+        '<div id="csAiSceneCards" class="cs-scene-cards-grid"></div>' +
       '</div>';
 
     // Panel 4: Integrated Video Creator (from Images/Text) + Uploaded Video Editor
@@ -2532,7 +3591,70 @@
       };
     }
 
-    // AI Video Maker
+    // AI Video Maker Pro Controls
+    function renderAiImagesStrip() {
+      var strip = document.getElementById('csAiImagesStrip');
+      var countEl = document.getElementById('csAiImagesCount');
+      if (countEl) {
+        countEl.textContent = aiVideoState.uploadedPhotos.length
+          ? 'تم تجهيز ' + aiVideoState.uploadedPhotos.length + ' صورة للتحريك السينمائي'
+          : 'لم تُرفع صور بعد (يمكنك رفع صورة واحدة لتحريكها أو حتى 12 صورة متتابعة)';
+      }
+      if (!strip) return;
+      if (!aiVideoState.uploadedPhotos.length) { strip.innerHTML = ''; return; }
+      strip.innerHTML = aiVideoState.uploadedPhotos.map(function (ph, idx) {
+        return '<div class="cs-ve-img-card">' +
+          '<img src="' + ph.dataUrl + '" alt="صورة ' + (idx + 1) + '">' +
+          '<button type="button" class="cs-ve-img-remove" data-ai-rm-img="' + idx + '" aria-label="حذف">×</button>' +
+          '<div class="cs-frame-num">صورة ' + (idx + 1) + '</div>' +
+        '</div>';
+      }).join('');
+      strip.querySelectorAll('[data-ai-rm-img]').forEach(function (btn) {
+        btn.onclick = function () {
+          var idx = parseInt(btn.getAttribute('data-ai-rm-img'), 10);
+          aiVideoState.uploadedPhotos.splice(idx, 1);
+          renderAiImagesStrip();
+        };
+      });
+    }
+
+    document.querySelectorAll('[data-ai-vmode]').forEach(function (btn) {
+      btn.onclick = function () {
+        var mode = btn.getAttribute('data-ai-vmode');
+        aiVideoState.visualMode = mode;
+        document.querySelectorAll('[data-ai-vmode]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        var pBox = document.getElementById('csAiPhotoBox');
+        if (pBox) pBox.style.display = (mode === 'image_to_video' || mode === 'hybrid') ? 'block' : 'none';
+        var drawChk = document.getElementById('csAiIncludeDraw');
+        if (drawChk && mode === 'hybrid') drawChk.checked = true;
+      };
+    });
+
+    document.querySelectorAll('[data-ai-style]').forEach(function (btn) {
+      btn.onclick = function () {
+        aiVideoState.stylePreset = btn.getAttribute('data-ai-style');
+        document.querySelectorAll('[data-ai-style]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      };
+    });
+
+    var aiImgsInp = document.getElementById('csAiImagesInput');
+    if (aiImgsInp) {
+      aiImgsInp.onchange = function () {
+        if (!aiImgsInp.files || !aiImgsInp.files.length) return;
+        var remaining = Math.max(0, 12 - aiVideoState.uploadedPhotos.length);
+        if (!remaining) { toast('الحد الأقصى 12 صورة'); aiImgsInp.value = ''; return; }
+        var files = Array.prototype.slice.call(aiImgsInp.files, 0, remaining);
+        Promise.all(files.map(compressImageFileToDataUrl)).then(function (items) {
+          aiVideoState.uploadedPhotos = aiVideoState.uploadedPhotos.concat(items);
+          renderAiImagesStrip();
+          toast('🖼️ تم تجهيز ' + items.length + ' صورة للتحريك!');
+        }).catch(function (err) {
+          toast((err && err.message) || 'تعذر تحميل الصورة');
+        });
+        aiImgsInp.value = '';
+      };
+    }
+
     document.querySelectorAll('[data-ai-idea]').forEach(function (chip) {
       chip.onclick = function () {
         var inp = document.getElementById('csAiPromptInput');
@@ -2557,7 +3679,15 @@
         aiVideoState.paused = !aiVideoState.paused;
         this.textContent = aiVideoState.paused ? '▶️ استئناف' : '⏸ إيقاف مؤقت';
         if (aiVideoState.paused) {
-          try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+          stopAiVoiceover();
+          stopAiMusic();
+        } else {
+          startAiMusic(aiVideoState.storyboard.musicMood);
+          var curInfo = getSceneAtElapsed(aiVideoState.elapsed, aiVideoState.storyboard.scenes, aiVideoState.sceneTimings);
+          if (aiVideoState.storyboard.scenes && aiVideoState.storyboard.scenes[curInfo.sIdx]) {
+            aiVideoState.lastSpokenScene = curInfo.sIdx;
+            playSceneVoiceover(aiVideoState.storyboard.scenes[curInfo.sIdx]);
+          }
         }
       };
     }
@@ -2565,28 +3695,56 @@
     if (aiRestart) {
       aiRestart.onclick = function () {
         if (!aiVideoState.storyboard) return;
+        stopAiVoiceover();
         aiVideoState.elapsed = 0;
         aiVideoState.lastSpokenScene = -1;
         aiVideoState.paused = false;
+        var pp = document.getElementById('csAiPlayPauseBtn');
+        if (pp) pp.textContent = '⏸ إيقاف مؤقت';
         startAiMusic(aiVideoState.storyboard.musicMood);
       };
     }
     var aiRec = document.getElementById('csAiRecordBtn');
+    var aiStopRec = document.getElementById('csAiStopRecBtn');
     if (aiRec) {
       aiRec.onclick = function () {
         if (!aiVideoState.storyboard || aiVideoState.recording) return;
         aiVideoState.recording = true;
         aiRec.disabled = true;
+        if (aiStopRec) aiStopRec.style.display = 'inline-flex';
+        stopAiVoiceover();
         aiVideoState.elapsed = 0;
         aiVideoState.lastSpokenScene = -1;
         aiVideoState.paused = false;
+        var pp = document.getElementById('csAiPlayPauseBtn');
+        if (pp) pp.textContent = '⏸ إيقاف مؤقت';
+        startAiMusic(aiVideoState.storyboard.musicMood);
         var st = document.getElementById('csAiRecordStatus');
-        var remainMs = aiVideoState.durationSeconds * 1000 + 300;
-        if (st) st.textContent = '🔴 جاري تسجيل الفيديو كاملاً (' + formatSec(aiVideoState.durationSeconds) + ')... سيتم تنزيله تلقائياً عند الانتهاء.';
-        recordCanvasToWebm(document.getElementById('csAiVideoCanvas'), remainMs, st, function () {
-          aiVideoState.recording = false;
-          aiRec.disabled = false;
-        });
+        if (st) {
+          st.style.display = 'block';
+          st.textContent = '🔴 جاري التسجيل والتصدير بجودة HD مع الصوت (' + formatSec(aiVideoState.durationSeconds) + ')...';
+        }
+        var remainMs = aiVideoState.durationSeconds * 1000 + 350;
+        var wantAudio = Boolean(aiVideoState.musicEnabled || (aiVideoState.speechEnabled && aiVideoState.narratorVoice !== 'none'));
+        aiVideoState.activeRecorder = recordCanvasToWebm(
+          document.getElementById('csAiVideoCanvas'),
+          remainMs,
+          st,
+          function () {
+            aiVideoState.recording = false;
+            aiVideoState.activeRecorder = null;
+            aiRec.disabled = false;
+            if (aiStopRec) aiStopRec.style.display = 'none';
+          },
+          { includeAudio: wantAudio }
+        );
+      };
+    }
+    if (aiStopRec) {
+      aiStopRec.onclick = function () {
+        if (aiVideoState.activeRecorder && typeof aiVideoState.activeRecorder.stopAndSaveNow === 'function') {
+          aiVideoState.activeRecorder.stopAndSaveNow();
+        }
       };
     }
 

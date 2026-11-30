@@ -13,6 +13,7 @@
   var categories = {
     all: 'الكل',
     sports: 'رياضة',
+    rotana: 'باقة روتانا',
     news: 'أخبار',
     education: 'تعليم',
     heritage: 'تراث وترفيه',
@@ -24,9 +25,33 @@
       id: 'bein-sports-xtra-live',
       name: 'beIN SPORTS XTRA — رياضة مفتوحة',
       category: 'sports',
-      behavior: 'hls',
-      watch_url: 'https://bein-xtra-bein.amagi.tv/playlist.m3u8',
-      description: 'البث المفتوح لقناة beIN SPORTS XTRA — يعمل مباشرة داخل شاشة المنصة.'
+      behavior: 'official-link',
+      watch_url: 'https://www.beinsportsxtra.com/',
+      description: 'افتح صفحة beIN SPORTS XTRA الرسمية؛ توفر البث المجاني قد يختلف حسب القناة والمنطقة.'
+    },
+    {
+      id: 'bein-sports-xtra-es-live',
+      name: 'beIN SPORTS XTRA 2 — مباريات دولية',
+      category: 'sports',
+      behavior: 'official-link',
+      watch_url: 'https://www.beinsportsxtra.com/',
+      description: 'افتح صفحة beIN SPORTS XTRA الرسمية؛ توفر البث المجاني قد يختلف حسب القناة والمنطقة.'
+    },
+    {
+      id: 'bein-sports-mena-official',
+      name: 'beIN SPORTS — البث الرسمي المفتوح',
+      category: 'sports',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/channel/UCJUCcJUeh0Cz2xyKwkw5Q1w/live',
+      description: 'القناة الرسمية لشبكة beIN SPORTS — تفتح تلقائيًا داخل المنصة أثناء المباريات والفعاليات والمؤتمرات المفتوحة.'
+    },
+    {
+      id: 'bein-sports-usa-official',
+      name: 'beIN SPORTS USA — بث الأحداث المفتوحة',
+      category: 'sports',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/channel/UC0YatYmg5JRYzXJPxIdRd8g/live',
+      description: 'القناة الرسمية لـ beIN SPORTS USA — تفتح داخل المنصة عند توفر بث مباشر مجاني.'
     },
     {
       id: 'mbc-masr-2-sports-live',
@@ -274,13 +299,86 @@
       watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8',
       description: 'البث المباشر لقناة MBC مصر داخل شاشة المنصة.'
     },
+    // ═══ باقة قنوات روتانا (بث حي مباشر داخل المنصة) ═══
+    {
+      id: 'rotana-cinema-live',
+      name: 'روتانا سينما (السعودية) — أفلام عربية',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-cinema-egypt-live',
+      name: 'روتانا سينما (مصر) — بث مباشر',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-comedy-live',
+      name: 'روتانا كوميدي — بث مباشر',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
     {
       id: 'rotana-classic-official',
-      name: 'روتانا كلاسيك — بث مباشر',
-      category: 'heritage',
-      behavior: 'hls',
-      watch_url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8',
-      description: 'البث المباشر لقناة روتانا كلاسيك داخل شاشة المنصة.'
+      name: 'روتانا كلاسيك — تراث السينما',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-drama-live',
+      name: 'روتانا دراما — مسلسلات عربية',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-khaleejia-live',
+      name: 'روتانا خليجية — برامج ودراما',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-music-live',
+      name: 'روتانا موسيقى — بث مباشر',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-clip-live',
+      name: 'روتانا كليب — بث مباشر',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-lbc-sat-live',
+      name: 'روتانا LBC الفضائية — منوعات',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+    },
+    {
+      id: 'rotana-resalah-live',
+      name: 'قناة الرسالة (شبكة روتانا) — دينية وثقافية',
+      category: 'rotana',
+      behavior: 'official-link',
+      watch_url: 'https://rotana.net/en/channels/live',
+      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'atfal-mawaheb-live',
@@ -360,6 +458,7 @@
       #tvChannelsScreen .tv-channel-card{position:relative;overflow:hidden;min-width:0;display:flex;flex-direction:column;border:1px solid #dce9e7;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfefd 100%);box-shadow:0 7px 22px rgba(0,77,64,.08);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
       #tvChannelsScreen .tv-channel-card:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#00796b,#4db6ac)}
       #tvChannelsScreen .tv-channel-card[data-category="sports"]:before{background:linear-gradient(90deg,#d84343,#ffb74d)}
+      #tvChannelsScreen .tv-channel-card[data-category="rotana"]:before{background:linear-gradient(90deg,#991b1b,#d97706)}
       #tvChannelsScreen .tv-channel-card[data-category="news"]:before{background:linear-gradient(90deg,#b71c1c,#ef5350)}
       #tvChannelsScreen .tv-channel-card[data-category="education"]:before{background:linear-gradient(90deg,#3949ab,#26a69a)}
       #tvChannelsScreen .tv-channel-card[data-category="heritage"]:before{background:linear-gradient(90deg,#8d6e63,#d4a373)}
@@ -373,7 +472,18 @@
       #tvChannelsScreen .tv-logo-fallback{display:none;position:absolute;inset:0;place-items:center;background:linear-gradient(145deg,#e0f2f1,#b2dfdb);color:#00695c;font-size:29px}
       #tvChannelsScreen .tv-brand-bein{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;background:linear-gradient(145deg,#58258b,#32145b);color:#fff;font-family:Arial,sans-serif;font-weight:800;letter-spacing:-1px}
       #tvChannelsScreen .tv-brand-bein strong{font-size:25px;line-height:1}
-      #tvChannelsScreen .tv-brand-bein small{margin-top:4px;font-size:9px;letter-spacing:3px}
+      #tvChannelsScreen .tv-brand-bein small{margin-top:4px;font-size:9px;letter-spacing:2px}
+      #tvChannelsScreen .tv-brand-rotana{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:4px;box-sizing:border-box;background:linear-gradient(145deg,#881337,#450a0a);color:#fff;font-family:Cairo,Arial,sans-serif;font-weight:900;text-align:center}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="comedy"]{background:linear-gradient(145deg,#c2410c,#7c2d12)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="classic"]{background:linear-gradient(145deg,#78350f,#451a03)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="drama"]{background:linear-gradient(145deg,#6b21a8,#3b0764)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="khaleejia"]{background:linear-gradient(145deg,#065f46,#022c22)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="music"]{background:linear-gradient(145deg,#1d4ed8,#172554)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="clip"]{background:linear-gradient(145deg,#be185d,#500724)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="lbc"]{background:linear-gradient(145deg,#3730a3,#1e1b4b)}
+      #tvChannelsScreen .tv-brand-rotana[data-variant="resalah"]{background:linear-gradient(145deg,#047857,#064e3b)}
+      #tvChannelsScreen .tv-brand-rotana strong{font-size:17px;line-height:1.1;color:#fde68a}
+      #tvChannelsScreen .tv-brand-rotana small{margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.3px;color:#fff}
       #tvChannelsScreen .tv-channel-info{min-width:0}
       #tvChannelsScreen .tv-category-pill{display:inline-flex;align-items:center;gap:5px;margin-bottom:6px;padding:4px 9px;border-radius:99px;background:#eef7f5;color:#28766d;font-size:10px;font-weight:800}
       #tvChannelsScreen .tv-channel-name{margin:0;color:#203a37;font-size:16px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
@@ -434,7 +544,7 @@
   }
 
   function categoryIcon(category) {
-    return category === 'sports' ? '🏆' : category === 'news' ? '📰' : category === 'education' ? '🎓' : '📡';
+    return category === 'sports' ? '🏆' : category === 'rotana' ? '🎬' : category === 'news' ? '📰' : category === 'education' ? '🎓' : '📡';
   }
 
   function defaultLogo(channel) {
@@ -453,7 +563,22 @@
       return '<div class="tv-logo-box"><img data-tv-logo src="' + esc(src) + '" alt="شعار ' + esc(channel.name) + '" loading="lazy" decoding="async"><span class="tv-logo-fallback" aria-hidden="true">' + categoryIcon(channel.category) + '</span></div>';
     }
     if (name.indexOf('bein') !== -1 || name.indexOf('بي إن') !== -1 || name.indexOf('بين سبورت') !== -1) {
-      return '<div class="tv-logo-box" aria-label="beIN SPORTS"><span class="tv-brand-bein"><strong>beIN</strong><small>SPORTS</small></span></div>';
+      var beinSub = name.indexOf('xtra 2') !== -1 ? 'XTRA 2' : name.indexOf('xtra') !== -1 ? 'XTRA LIVE' : name.indexOf('usa') !== -1 ? 'USA LIVE' : 'SPORTS';
+      return '<div class="tv-logo-box" aria-label="beIN SPORTS"><span class="tv-brand-bein"><strong>beIN</strong><small>' + esc(beinSub) + '</small></span></div>';
+    }
+    if (name.indexOf('روتانا') !== -1 || name.indexOf('rotana') !== -1 || name.indexOf('الرسالة') !== -1) {
+      var variant = 'cinema';
+      var subLabel = 'سينما';
+      if (name.indexOf('مصر') !== -1) { variant = 'cinema'; subLabel = 'سينما مصر'; }
+      else if (name.indexOf('كوميدي') !== -1 || name.indexOf('comedy') !== -1) { variant = 'comedy'; subLabel = 'كوميدي'; }
+      else if (name.indexOf('كلاسيك') !== -1 || name.indexOf('classic') !== -1) { variant = 'classic'; subLabel = 'كلاسيك'; }
+      else if (name.indexOf('دراما') !== -1 || name.indexOf('drama') !== -1) { variant = 'drama'; subLabel = 'دراما'; }
+      else if (name.indexOf('خليجية') !== -1 || name.indexOf('khaleej') !== -1) { variant = 'khaleejia'; subLabel = 'خليجية'; }
+      else if (name.indexOf('موسيقى') !== -1 || name.indexOf('music') !== -1) { variant = 'music'; subLabel = 'موسيقى'; }
+      else if (name.indexOf('كليب') !== -1 || name.indexOf('clip') !== -1) { variant = 'clip'; subLabel = 'كليب'; }
+      else if (name.indexOf('lbc') !== -1) { variant = 'lbc'; subLabel = 'LBC'; }
+      else if (name.indexOf('الرسالة') !== -1 || name.indexOf('resalah') !== -1) { variant = 'resalah'; subLabel = 'الرسالة'; }
+      return '<div class="tv-logo-box" aria-label="' + esc(channel.name) + '"><span class="tv-brand-rotana" data-variant="' + esc(variant) + '"><strong>روتانا</strong><small>' + esc(subLabel) + '</small></span></div>';
     }
     return '<div class="tv-logo-box" aria-hidden="true"><span class="tv-logo-fallback" style="display:grid;position:static;">' + categoryIcon(channel.category) + '</span></div>';
   }
@@ -487,6 +612,9 @@
     var behavior = String(channel.behavior || 'external');
     var url = safeHttps(channel.watch_url);
     if (!url) return '<span class="tv-card-cta" style="color:#B71C1C;">المصدر غير متاح</span>';
+    if (behavior === 'official-link') {
+      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">↗</span>مشاهدة من المصدر الرسمي</span><span class="tv-card-source">موقع القناة</span>';
+    }
     if (behavior === 'hls' || behavior === 'video') {
       return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>تشغيل مباشر داخل المنصة</span><span class="tv-card-source">بث حي</span>';
     }
@@ -777,6 +905,27 @@
     if (title) title.textContent = channel.name || 'القناة';
     if (status) status.textContent = 'جاري تشغيل البث داخل المنصة…';
 
+    if (channel.behavior === 'official-link') {
+      var officialBox = document.createElement('div');
+      officialBox.className = 'tv-stage-placeholder';
+      var officialHeading = document.createElement('strong');
+      officialHeading.textContent = 'مشاهدة من الموقع الرسمي';
+      var officialNote = document.createElement('span');
+      officialNote.textContent = 'سيفتح مصدر القناة الرسمي في نافذة جديدة، وقد يختلف توفر البث حسب المنطقة.';
+      var officialAnchor = document.createElement('a');
+      officialAnchor.className = 'tv-source-link';
+      officialAnchor.href = url;
+      officialAnchor.target = '_blank';
+      officialAnchor.rel = 'noopener noreferrer';
+      officialAnchor.textContent = 'فتح موقع القناة الرسمي';
+      officialBox.appendChild(officialHeading);
+      officialBox.appendChild(officialNote);
+      officialBox.appendChild(officialAnchor);
+      stage.appendChild(officialBox);
+      if (status) status.textContent = 'المشاهدة من المصدر الرسمي';
+      return;
+    }
+
     if (channel.behavior === 'youtube') {
       var embedUrl = youtubeEmbedUrl(url);
       if (!embedUrl) {
@@ -853,7 +1002,35 @@
       return;
     }
 
-    var triedProxy = false;
+    if (typeof stage.scrollIntoView === 'function') {
+      try { stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    }
+
+    var candidateUrls = [url];
+    var extraUrl = safeHttps(channel && channel.fallback_url);
+    if (extraUrl && extraUrl !== url) candidateUrls.push(extraUrl);
+
+    var attemptQueue = [];
+    candidateUrls.forEach(function (u) {
+      attemptQueue.push({ src: u, isProxy: false });
+      attemptQueue.push({ src: toProxyUrl(u), isProxy: true });
+    });
+    var attemptIdx = 0;
+
+    function tryNextSource() {
+      attemptIdx += 1;
+      if (attemptIdx < attemptQueue.length) {
+        var nextAttempt = attemptQueue[attemptIdx];
+        if (status) {
+          status.textContent = nextAttempt.isProxy ? 'جاري التحويل عبر خادم البث الداخلي…' : 'جاري التحويل للمصدر البديل…';
+        }
+        attachHls(nextAttempt.src);
+      } else {
+        if (status) status.textContent = 'البث متوقف مؤقتًا من المصدر';
+        stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>البث متوقف مؤقتًا</strong><span>جرّب قناة أخرى من القائمة بالأسفل.</span></div>';
+      }
+    }
+
     function attachHls(sourceUrl) {
       if (activeHls) { try { activeHls.destroy(); } catch (_) {} activeHls = null; }
       if (video.canPlayType('application/vnd.apple.mpegurl') && !window.Hls) {
@@ -878,37 +1055,25 @@
         });
         activeHls.on(Hls.Events.ERROR, function (_event, data) {
           if (data && data.fatal) {
-            if (!triedProxy && sourceUrl.indexOf('/api/hls-proxy') === -1) {
-              triedProxy = true;
-              if (status) status.textContent = 'جاري التحويل عبر خادم البث الداخلي…';
-              attachHls(toProxyUrl(url));
-            } else {
-              if (status) status.textContent = 'البث متوقف مؤقتًا من المصدر';
-            }
+            tryNextSource();
           }
         });
       }).catch(function () {
-        if (!triedProxy && sourceUrl.indexOf('/api/hls-proxy') === -1) {
-          triedProxy = true;
-          video.src = toProxyUrl(url);
+        if (sourceUrl.indexOf('/api/hls-proxy') === -1) {
+          attemptIdx += 1;
+          video.src = toProxyUrl(candidateUrls[0]);
           startPlayback();
         } else {
-          if (status) status.textContent = 'تعذر تشغيل البث حاليًا';
-          stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>البث متوقف مؤقتًا</strong><span>جرّب قناة أخرى من القائمة بالأسفل.</span></div>';
+          tryNextSource();
         }
       });
     }
 
     video.addEventListener('error', function () {
-      if (!triedProxy) {
-        triedProxy = true;
-        attachHls(toProxyUrl(url));
-      } else if (status) {
-        status.textContent = 'تعذر تشغيل البث حاليًا';
-      }
+      tryNextSource();
     });
 
-    attachHls(url);
+    attachHls(attemptQueue[0].src);
   }
 
   function openPlayer(channel) {
