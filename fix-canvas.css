@@ -1,4 +1,4 @@
-/* تخطيط لوحة الرسم: مصدر واحد لقواعد الهاتف والارتفاع. */
+/* تخطيط لوحة الرسم: القواعد الأساسية الآمنة (التخطيط الكامل للأشرطة والقوائم الجانبية في creativity-studio.css) */
 #drawingScreen {
   height: 100vh;
   height: 100dvh;
@@ -12,58 +12,6 @@
   flex: 0 0 auto;
 }
 
-#drawingScreen .content {
-  display: flex !important;
-  flex: 1 1 0 !important;
-  flex-direction: column !important;
-  width: 100%;
-  height: auto !important;
-  max-height: none;
-  min-width: 0;
-  min-height: 0;
-  box-sizing: border-box;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: hidden !important;
-  background: #f5f7f3;
-}
-
-/* الحاوية البيضاء التي تتمدد هي مساحة الرسم فقط. */
-#drawingScreen .content > div:last-child {
-  flex: 1 1 0 !important;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  overflow: hidden;
-}
-
-#drawingScreen .creative-meta,
-#drawingScreen .creative-tools,
-#drawingScreen .creative-main-toolbar,
-#drawingScreen .creative-extra-toolbar,
-#drawingScreen .creative-palette {
-  box-sizing: border-box;
-  max-width: 100%;
-  flex: 0 0 auto;
-}
-
-#drawingScreen .creative-action {
-  min-height: 36px;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: 9px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-#drawingScreen .creative-swatch {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-}
-
 #drawingScreen #fullDrawingCanvas {
   display: block;
   width: 100%;
@@ -73,136 +21,10 @@
 }
 
 @media (max-width: 600px) {
-  /* شريط رأس الصفحة المتناسق النحيف */
   #drawingScreen > .top-bar {
     padding: 6px 12px !important;
-    min-height: 48px !important;
-    height: 48px !important;
-  }
-
-  /* خافض حشو المدخلات العلوية لاسم اللوحة والوصف */
-  #drawingScreen .creative-meta {
-    display: flex !important;
-    gap: 6px !important;
-    padding: 4px 8px !important;
-    background: #ffffff !important;
-    border-bottom: 1px solid #e0e0e0 !important;
-  }
-
-  #drawingScreen .creative-meta input {
-    font-size: 11px !important;
-    padding: 3px 8px !important;
-    height: 28px !important;
-    border: 1px solid #e0e0e0 !important;
-    border-radius: 6px !important;
-  }
-
-  /* تحويل أشرطة الأدوات العلوية والسفلية لأشرطة أفقية انسيابية قابلة للتمرير */
-  #drawingScreen .creative-main-toolbar,
-  #drawingScreen .creative-extra-toolbar {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    width: 100% !important;
-    gap: 6px !important;
-    padding: 4px 8px !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    background: #ffffff !important;
-    border-bottom: 1px solid #f0f0f0 !important;
-    scrollbar-width: none !important;
-  }
-
-  #drawingScreen .creative-main-toolbar::-webkit-scrollbar,
-  #drawingScreen .creative-extra-toolbar::-webkit-scrollbar {
-    display: none !important;
-  }
-
-  #drawingScreen .creative-main-toolbar > button.creative-action,
-  #drawingScreen .creative-extra-toolbar > button.creative-action {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    min-width: unset !important;
-    width: auto !important;
-    height: 32px !important;
-    padding: 0 10px !important;
-    font-size: 11px !important;
-    font-weight: 600 !important;
-    border-radius: 8px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
-    line-height: normal !important;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.06) !important;
-  }
-
-  /* أداة التحكم بحجم الفرشاة والممحاة */
-  #drawingScreen #creativeBrushRow {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    padding: 4px 8px !important;
-    background: #fafafa !important;
-    border-bottom: 1px solid #eaeaea !important;
-  }
-
-  #drawingScreen #creativeBrushRow label,
-  #drawingScreen #creativeBrushValue {
-    font-size: 11px !important;
-    margin: 0 !important;
-  }
-
-  #drawingScreen #creativeBrushRow input[type="range"] {
-    flex: 1 1 auto !important;
-    height: 4px !important;
-  }
-
-  /* شريط لوحة الألوان */
-  #drawingScreen .creative-palette {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    padding: 4px 8px !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    background: #ffffff !important;
-    border-bottom: 1px solid #e5eee5 !important;
-    scrollbar-width: none !important;
-  }
-
-  #drawingScreen .creative-palette::-webkit-scrollbar {
-    display: none !important;
-  }
-
-  #drawingScreen .creative-palette .creative-swatch {
-    flex: 0 0 26px !important;
-    width: 26px !important;
-    height: 26px !important;
-    border-radius: 50% !important;
-  }
-
-  #drawingScreen .creative-palette input[type="color"] {
-    width: 28px !important;
-    height: 28px !important;
-    padding: 0 !important;
-    border: none !important;
-    border-radius: 50% !important;
-  }
-
-  /* تكبير مساحة الرسم Canvas لتأخذ الارتفاع المتبقي بالكامل */
-  #drawingScreen .content > div:last-child {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-  }
-
-  /* وضع التركيز الشامل لإخفاء الأشرطة بلمسة واحدة */
-  #drawingScreen.focus-mode .creative-meta,
-  #drawingScreen.focus-mode .creative-main-toolbar,
-  #drawingScreen.focus-mode .creative-extra-toolbar,
-  #drawingScreen.focus-mode .top-bar {
-    display: none !important;
+    min-height: 46px !important;
+    height: 46px !important;
   }
 
   #homeScreen .tools-grid {

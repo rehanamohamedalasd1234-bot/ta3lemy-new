@@ -1,0 +1,1015 @@
+/* creativity-studio.css - تخطيط استوديو الإبداع المتجاوب للهاتف والكمبيوتر مع قوائم جانبية منظمة */
+
+#drawingScreen .content {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto !important;
+  padding: 8px 10px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px;
+  direction: rtl;
+  overflow: hidden !important;
+  background: transparent;
+}
+
+/* Allow natural vertical scrolling in non-canvas studio tabs (Animate, AI Video, Video Editor) */
+#drawingScreen:not([data-cs-tab="draw"]) .content {
+  overflow-y: auto !important;
+  padding-bottom: 48px !important;
+}
+
+@media (min-width: 960px) {
+  #drawingScreen .content {
+    padding: 10px 16px 14px !important;
+    gap: 10px;
+  }
+}
+
+/* Mode Tabs Bar - single line, compact */
+.cs-tabs-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  background: #eceff1;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cs-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+body.dark-mode .cs-tabs-bar {
+  background: #202428;
+  border-color: #32363b;
+}
+
+.cs-tab-btn {
+  flex: 1 0 auto;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #37474f;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.dark-mode .cs-tab-btn {
+  color: #cbd5e1;
+}
+
+.cs-tab-btn.is-active {
+  background: #ffffff;
+  color: #1b5e20;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+body.dark-mode .cs-tab-btn.is-active {
+  background: #2e7d32;
+  color: #ffffff;
+}
+
+/* Draw Panel Container */
+.cs-draw-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-draw-panel.is-hidden {
+  display: none !important;
+}
+
+/* Compact Top Action Strip inside Draw Panel */
+.cs-draw-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cs-draw-topbar::-webkit-scrollbar {
+  display: none;
+}
+
+body.dark-mode .cs-draw-topbar {
+  background: #1e2124;
+  border-color: #32363b;
+}
+
+.cs-topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+#drawingScreen .cs-draw-topbar #creativeMainToolbar {
+  width: auto !important;
+  padding: 0 !important;
+  gap: 5px !important;
+  flex-wrap: nowrap !important;
+  flex: 0 0 auto !important;
+}
+
+#drawingScreen .cs-draw-topbar #creativeMainToolbar > .creative-action {
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+
+#drawingScreen .cs-draw-topbar .creative-action,
+.cs-topbar-btn {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #dce5dc;
+  border-radius: 9px;
+  background: #f8faf8;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+body.dark-mode .cs-topbar-btn {
+  background: #2a2e33;
+  border-color: #3f454d;
+  color: #f1f5f9;
+}
+
+.cs-topbar-btn.is-active {
+  background: #e8f5e9;
+  border-color: #4caf50;
+  color: #1b5e20;
+}
+
+body.dark-mode .cs-topbar-btn.is-active {
+  background: #2e7d32;
+  border-color: #4caf50;
+  color: #ffffff;
+}
+
+.cs-desktop-only {
+  display: none !important;
+}
+
+@media (min-width: 960px) {
+  .cs-desktop-only {
+    display: inline-flex !important;
+  }
+}
+
+/* Main Studio 3-Column Grid (Desktop) / Canvas-First (Mobile) */
+.cs-studio-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+@media (min-width: 960px) {
+  .cs-studio-grid {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr) 244px;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .cs-draw-panel.is-collapsed-tools .cs-studio-grid {
+    grid-template-columns: minmax(0, 1fr) 244px;
+  }
+
+  .cs-draw-panel.is-collapsed-inspector .cs-studio-grid {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+
+  .cs-draw-panel.is-collapsed-tools.is-collapsed-inspector .cs-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-draw-panel.is-collapsed-tools .cs-side-rail--tools,
+  .cs-draw-panel.is-collapsed-inspector .cs-side-rail--inspector {
+    display: none !important;
+  }
+}
+
+/* Canvas Stage - Dominant Center Anchor */
+.cs-canvas-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 280px;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border: 2px solid #cbd5cb;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.cs-onion-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  opacity: 0.28;
+  pointer-events: none;
+  display: none;
+  z-index: 2;
+}
+
+/* Sidebars (Desktop Rails -> Mobile Slide-Over Drawers) */
+.cs-side-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 16px;
+  padding: 10px;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+
+body.dark-mode .cs-side-rail {
+  background: #1e2124;
+  border-color: #32363b;
+  color: #f1f5f9;
+}
+
+.cs-rail-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 14px;
+  font-weight: 700;
+  color: #1b5e20;
+}
+
+body.dark-mode .cs-rail-drawer-header {
+  border-bottom-color: #32363b;
+  color: #81c784;
+}
+
+.cs-drawer-close-btn {
+  min-width: 40px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+body.dark-mode .cs-drawer-close-btn {
+  background: #2a2e33;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+@media (min-width: 960px) {
+  .cs-rail-drawer-header .cs-drawer-close-btn {
+    display: none;
+  }
+}
+
+/* Mobile Drawer Behavior (< 960px) */
+.cs-drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .cs-side-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: min(84vw, 310px);
+    z-index: 1250;
+    border-radius: 0;
+    padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cs-side-rail--tools {
+    right: 0;
+    border-radius: 18px 0 0 18px;
+    transform: translateX(106%);
+  }
+
+  .cs-side-rail--inspector {
+    left: 0;
+    border-radius: 0 18px 18px 0;
+    transform: translateX(-106%);
+  }
+
+  .cs-side-rail.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .cs-drawer-backdrop.is-visible {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1240;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(2px);
+  }
+}
+
+/* Sidebar Internal Sections */
+.cs-rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cs-rail-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+body.dark-mode .cs-rail-heading {
+  color: #94a3b8;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Tools Grid inside Right Sidebar */
+.cs-pro-tools-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.cs-tool-chip {
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid #d4dfd5;
+  border-radius: 10px;
+  background: #f8fbf8;
+  color: #263238;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.14s ease;
+}
+
+.cs-tool-chip.is-active {
+  background: #2e7d32;
+  border-color: #2e7d32;
+  color: #ffffff;
+}
+
+body.dark-mode .cs-tool-chip {
+  background: #2a2e33;
+  border-color: #3f454d;
+  color: #e2e8f0;
+}
+
+body.dark-mode .cs-tool-chip.is-active {
+  background: #2e7d32;
+  border-color: #4caf50;
+  color: #ffffff;
+}
+
+/* Brush Row & Eraser inside Sidebar */
+#drawingScreen .cs-side-rail #creativeBrushRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 8px;
+  background: #f8faf8;
+  border: 1px solid #e2ece2;
+  border-radius: 12px;
+}
+
+body.dark-mode #drawingScreen .cs-side-rail #creativeBrushRow {
+  background: #262a2e;
+  border-color: #3a3f46;
+}
+
+#drawingScreen .cs-brush-slider-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#drawingScreen .cs-brush-slider-line input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #2e7d32;
+}
+
+/* Color Palette inside Inspector Sidebar */
+#drawingScreen .cs-side-rail .creative-palette {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  justify-items: center;
+}
+
+#drawingScreen .cs-side-rail .creative-palette .creative-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #cbd5cb;
+  cursor: pointer;
+}
+
+#drawingScreen .cs-side-rail .creative-palette label {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+body.dark-mode #drawingScreen .cs-side-rail .creative-palette label {
+  background: #262a2e;
+  border-color: #3a3f46;
+  color: #e2e8f0;
+}
+
+/* Artwork Metadata Inputs inside Sidebar */
+#drawingScreen .cs-side-rail .creative-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+#drawingScreen .cs-side-rail .creative-meta input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+body.dark-mode #drawingScreen .cs-side-rail .creative-meta input {
+  background: #14171a;
+  border-color: #3f454d;
+  color: #f8fafc;
+}
+
+/* Secondary Actions Grid inside Inspector Sidebar */
+#drawingScreen .cs-rail-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#drawingScreen .cs-rail-actions-grid .creative-action {
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: center;
+}
+
+#drawingScreen .cs-rail-actions-grid #sendToOwnerBtn,
+#drawingScreen .cs-rail-actions-grid #creativeAIVideoBtn {
+  grid-column: 1 / -1;
+}
+
+/* Mobile Bottom Drawer Dock (< 960px) */
+.cs-mobile-dock {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 14px;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
+}
+
+body.dark-mode .cs-mobile-dock {
+  background: #1e2124;
+  border-color: #32363b;
+}
+
+@media (min-width: 960px) {
+  .cs-mobile-dock {
+    display: none;
+  }
+}
+
+.cs-dock-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #d4dfd5;
+  border-radius: 10px;
+  background: #f8fbf8;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+body.dark-mode .cs-dock-btn {
+  background: #2a2e33;
+  border-color: #3f454d;
+  color: #f1f5f9;
+}
+
+.cs-dock-btn--primary {
+  background: #e8f5e9;
+  border-color: #81c784;
+  color: #1b5e20;
+}
+
+body.dark-mode .cs-dock-btn--primary {
+  background: #1b5e20;
+  border-color: #4caf50;
+  color: #ffffff;
+}
+
+/* Focus / Fullscreen Drawing Mode */
+#drawingScreen.focus-mode > .top-bar,
+#drawingScreen.focus-mode .cs-tabs-bar,
+#drawingScreen.focus-mode .cs-side-rail,
+#drawingScreen.focus-mode .cs-mobile-dock {
+  display: none !important;
+}
+
+#drawingScreen.focus-mode .content {
+  max-width: 100%;
+  padding: 6px !important;
+}
+
+#drawingScreen.focus-mode .cs-studio-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Uploaded Image Filter Bar (only visible when image uploaded) */
+.cs-image-edit-bar {
+  display: none;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+}
+
+.cs-image-edit-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.cs-image-edit-bar.is-visible {
+  display: flex;
+}
+
+body.dark-mode .cs-image-edit-bar {
+  background: #172554;
+  border-color: #1e40af;
+}
+
+/* Studio Cards for Animate / AI Video / Video Editor */
+.cs-panel {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cs-panel.is-active {
+  display: flex;
+}
+
+.cs-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.05);
+}
+
+body.dark-mode .cs-card {
+  background: #1e2124;
+  border-color: #32363b;
+  color: #f1f5f9;
+}
+
+.cs-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cs-card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1b5e20;
+}
+
+body.dark-mode .cs-card-title {
+  color: #81c784;
+}
+
+.cs-sub-text {
+  font-size: 13px;
+  color: #546e7a;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+body.dark-mode .cs-sub-text {
+  color: #94a3b8;
+}
+
+.cs-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 860px) {
+  .cs-grid-2 {
+    grid-template-columns: 1.4fr 1fr;
+    align-items: start;
+  }
+}
+
+.cs-stage-canvas {
+  width: 100%;
+  max-height: 58vh;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+  border-radius: 14px;
+  border: 2px solid #334155;
+  display: block;
+}
+
+.cs-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cs-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cs-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+body.dark-mode .cs-btn {
+  background: #272b30;
+  border-color: #3f454d;
+  color: #f1f5f9;
+}
+
+.cs-btn-primary {
+  background: #2e7d32;
+  border-color: #2e7d32;
+  color: #ffffff;
+}
+
+.cs-btn-accent {
+  background: #1565c0;
+  border-color: #1565c0;
+  color: #ffffff;
+}
+
+.cs-btn-warn {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+}
+
+.cs-input,
+.cs-select,
+.cs-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.cs-textarea {
+  min-height: 86px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+body.dark-mode .cs-input,
+body.dark-mode .cs-select,
+body.dark-mode .cs-textarea {
+  background: #14171a;
+  border-color: #3f454d;
+  color: #f8fafc;
+}
+
+.cs-field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 10px 0 6px;
+  color: #334155;
+}
+
+body.dark-mode .cs-field-label {
+  color: #cbd5e1;
+}
+
+/* Frame Strip */
+.cs-frames-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 2px;
+}
+
+.cs-frame-thumb {
+  flex: 0 0 92px;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 4px;
+  background: #ffffff;
+  text-align: center;
+  cursor: pointer;
+}
+
+.cs-frame-thumb.is-active {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+}
+
+.cs-frame-thumb img {
+  width: 100%;
+  height: 54px;
+  object-fit: contain;
+  display: block;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.cs-frame-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Storyboard Scene List */
+.cs-scene-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 2px;
+}
+
+.cs-scene-btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cs-scene-btn.is-active {
+  background: #1b5e20;
+  border-color: #1b5e20;
+  color: #ffffff;
+}
+
+.cs-subtitle-bar {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+}
+
+body.dark-mode .cs-subtitle-bar {
+  background: #272b30;
+  color: #f8fafc;
+}
+
+.cs-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.cs-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2e7d32, #4caf50);
+  transition: width 0.1s linear;
+}
+
+/* Video Editor Source Switcher & Multi-Image Strip */
+.cs-ve-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+body.dark-mode .cs-ve-mode-bar {
+  background: #14171a;
+}
+
+.cs-ve-mode-btn {
+  flex: 1 1 180px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.dark-mode .cs-ve-mode-btn {
+  color: #cbd5e1;
+}
+
+.cs-ve-mode-btn.is-active {
+  background: #ffffff;
+  color: #1b5e20;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+body.dark-mode .cs-ve-mode-btn.is-active {
+  background: #2e7d32;
+  color: #ffffff;
+}
+
+.cs-ve-images-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px;
+  margin-bottom: 8px;
+}
+
+.cs-ve-img-card {
+  position: relative;
+  flex: 0 0 96px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 4px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+body.dark-mode .cs-ve-img-card {
+  background: #262a2e;
+  border-color: #3f454d;
+}
+
+.cs-ve-img-card img {
+  width: 100%;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.cs-ve-img-remove {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(220, 38, 38, 0.9);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}

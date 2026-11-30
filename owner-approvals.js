@@ -59,7 +59,10 @@
     if (item.curriculumGroup) curriculum.push(item.curriculumGroup);
     if (item.curriculumSubgroup && item.curriculumSubgroup !== item.curriculumGroup) curriculum.push(item.curriculumSubgroup);
     if (item.branch) curriculum.push(item.branch);
-    return '👨‍🏫 ' + esc(item.teacherName || 'معلم') + '<br>📚 ' + esc(stageLabel(item.stage)) + ' • الصف ' + esc(item.grade || '—') + ' • ' + esc(item.subjectLabel || item.subject || '—') + (curriculum.length ? ' • ' + esc(curriculum.join(' • ')) : '') + ' • الترم ' + esc(item.term || '—');
+    var tax = [];
+    if (item.subcategory) tax.push('📂 ' + item.subcategory);
+    if (Array.isArray(item.tags) && item.tags.length) tax.push('🏷️ ' + item.tags.join(' · '));
+    return '👨‍🏫 ' + esc(item.teacherName || 'معلم') + '<br>📚 ' + esc(stageLabel(item.stage)) + ' • الصف ' + esc(item.grade || '—') + ' • ' + esc(item.subjectLabel || item.subject || '—') + (curriculum.length ? ' • ' + esc(curriculum.join(' • ')) : '') + ' • الترم ' + esc(item.term || '—') + (tax.length ? '<br>' + esc(tax.join(' • ')) : '');
   }
   function renderPendingCard(doc) {
     var item = doc.data() || {};
@@ -142,6 +145,7 @@
         curriculumGroup: item.curriculumGroup || '', curriculumSubgroup: item.curriculumSubgroup || '', branch: item.branch || '',
         curriculumId: item.curriculumId || '', grade: item.grade || '', stage: item.stage || '',
         term: Number(item.term) || 1, type: 'teacher_explanation',
+        subcategory: item.subcategory || '', tags: Array.isArray(item.tags) ? item.tags : [],
         teacherContentType: item.type || 'lesson', teacherName: item.teacherName || '',
         teacherId: item.teacherId || item.authUid || '', teacherPhotoUrl: item.teacherPhotoUrl || item.teacher_photo_url || null,
         image_url: rawImageUrls(item)[0] || null, image_urls: rawImageUrls(item), image_urls_json: JSON.stringify(rawImageUrls(item)), image_count: rawImageUrls(item).length,

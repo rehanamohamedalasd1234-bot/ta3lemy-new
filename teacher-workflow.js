@@ -150,12 +150,25 @@
   function teacherWorkKind(item) {
     return ({ lesson: 'درس / شرح', explanation: 'شرح', exercise: 'تدريب', exam: 'امتحان', review: 'مراجعة', image: 'صورة تعليمية', video: 'فيديو', audio: 'تسجيل صوتي' })[item.teacherContentType || item.type] || 'عمل تعليمي';
   }
+  function taxonomyText(item, fallbackSubject, fallbackType) {
+    if (window.LessonTaxonomy && typeof window.LessonTaxonomy.classifyItem === 'function') {
+      var info = window.LessonTaxonomy.classifyItem(item, fallbackSubject || teacherSubjectName(item), fallbackType || item.teacherContentType || item.type);
+      return info.subcategory + (info.tags && info.tags.length ? ' · ' + info.tags.slice(0, 3).join(' · ') : '');
+    }
+    var parts = [];
+    if (item && item.subcategory) parts.push(item.subcategory);
+    if (item && Array.isArray(item.tags) && item.tags.length) parts.push(item.tags.slice(0, 3).join(' · '));
+    return parts.join(' · ');
+  }
   function teacherWorkCard(doc) {
     var item = doc.data() || {};
     var content = typeof item.content === 'string' ? item.content : '';
     var summary = content ? esc(content.substring(0, 70)) + (content.length > 70 ? '…' : '') : (item.pdf_url ? '📕 ملف PDF' : item.video_url ? '🎥 فيديو' : item.audio_url ? '🔊 صوت للاستماع' : item.image_url ? '🖼️ صورة' : 'افتح العمل للمشاهدة');
     var curriculumDetail = item.branch ? ' • ' + esc(item.branch) : '';
-    return '<div class="content-item" onclick="viewContent(\'' + attr(doc.id) + '\')"><div class="content-item-icon">📚</div><div class="content-item-info"><div class="content-item-title">' + esc(item.title || 'بدون عنوان') + '</div><div class="content-item-sub">📌 ' + esc(teacherWorkKind(item)) + curriculumDetail + (summary ? ' • ' + summary : '') + '</div></div><div class="content-item-arrow">‹</div></div>';
+    var tax = taxonomyText(item);
+    var taxLine = tax ? '<div class="lt-meta">التصنيف: ' + esc(tax) + '</div>' : '';
+    var tagsAttr = Array.isArray(item.tags) ? item.tags.join('|') : '';
+    return '<div class="content-item" data-lesson-id="' + attr(doc.id) + '" data-subcategory="' + attr(item.subcategory || '') + '" data-tags="' + attr(tagsAttr) + '" onclick="viewContent(\'' + attr(doc.id) + '\')"><div class="content-item-icon">📚</div><div class="content-item-info"><div class="content-item-title">' + esc(item.title || 'بدون عنوان') + '</div><div class="content-item-sub">📌 ' + esc(teacherWorkKind(item)) + curriculumDetail + (summary ? ' • ' + summary : '') + '</div>' + taxLine + '</div><div class="content-item-arrow">‹</div></div>';
   }
   function regularContentCard(doc, type) {
     var item = doc.data() || {};
@@ -166,7 +179,8 @@
     var contentSummary = content ? esc(content.substring(0, 70)) + (content.length > 70 ? '…' : '') : (item.pdf_url ? '📕 ملف PDF' : item.video_url ? '🎥 فيديو' : item.audio_url ? '🔊 صوت للاستماع' : item.image_url ? '🖼️ صورة' : '');
     var branchSummary = item.branch ? ' • ' + esc(item.branch) : '';
     var summary = (workKind ? '📌 ' + workKind + (contentSummary ? ' • ' : '') : '') + contentSummary + branchSummary;
-    return '<div class="content-item" onclick="viewContent(\'' + attr(doc.id) + '\')"><div class="content-item-icon">📄</div><div class="content-item-info"><div class="content-item-title">' + esc(item.title || 'بدون عنوان') + '</div><div class="content-item-sub">' + summary + teacher + '</div></div><div class="content-item-arrow">‹</div></div>';
+    var tagsAttr = Array.isArray(item.tags) ? item.tags.join('|') : '';
+    return '<div class="content-item" data-lesson-id="' + attr(doc.id) + '" data-subcategory="' + attr(item.subcategory || '') + '" data-tags="' + attr(tagsAttr) + '" onclick="viewContent(\'' + attr(doc.id) + '\')"><div class="content-item-icon">📄</div><div class="content-item-info"><div class="content-item-title">' + esc(item.title || 'بدون عنوان') + '</div><div class="content-item-sub">' + summary + teacher + '</div></div><div class="content-item-arrow">‹</div></div>';
   }
   function teacherStageName(stage) {
     return ({ primary: 'الابتدائية', prep: 'الإعدادية', sec: 'الثانوية', bakkalorya: 'البكالوريا', kindergarten_languages: 'رياض الأطفال لغات', azhar_primary: 'الابتدائية الأزهرية', azhar_prep: 'الإعدادية الأزهرية', azhar_sec: 'الثانوية الأزهرية' })[stage] || stage || 'مرحلة غير محددة';
@@ -333,10 +347,29 @@
       scopesByKey[key].docs.push(doc);
     });
     var html = '<button type="button" onclick="returnToTeacherDirectory()" style="width:100%;padding:11px;margin-bottom:12px;border:0;border-radius:10px;background:#E8F5E9;color:#245b35;font:inherit;font-weight:700;text-align:right">↩ العودة إلى قائمة المعلمين</button><div style="padding:13px 14px;background:#E0F2F1;border-radius:12px;margin-bottom:12px;color:#00695C;font-weight:700">أعمال الأستاذ ' + esc(group.name) + '</div>';
+    if (group.docs.length > 1) {
+      html += '<div style="margin-bottom:12px"><input id="teacherGroupSearchInput" type="search" class="form-input" placeholder="ابحث في أعمال الأستاذ بالعنوان أو الفئة أو الوسم..." aria-label="بحث في أعمال الأستاذ"></div>';
+    }
     scopes.forEach(function (scope) {
-      html += '<section style="background:#fff;border-radius:13px;padding:12px;margin-bottom:12px;border:1px solid #e5ece5"><h3 style="font-size:14px;color:#245b35;margin:0 0 10px">' + esc(scope.title) + '</h3>' + scope.docs.map(teacherWorkCard).join('') + '</section>';
+      html += '<section class="tw-scope-section" style="background:#fff;border-radius:13px;padding:12px;margin-bottom:12px;border:1px solid #e5ece5"><h3 style="font-size:14px;color:#245b35;margin:0 0 10px">' + esc(scope.title) + '</h3>' + scope.docs.map(teacherWorkCard).join('') + '</section>';
     });
     list.innerHTML = html;
+    var groupSearch = document.getElementById('teacherGroupSearchInput');
+    if (groupSearch) {
+      groupSearch.addEventListener('input', function () {
+        var q = String(this.value || '').trim().toLowerCase();
+        Array.prototype.forEach.call(list.querySelectorAll('.tw-scope-section'), function (sec) {
+          var cards = sec.querySelectorAll('.content-item');
+          var any = false;
+          Array.prototype.forEach.call(cards, function (card) {
+            var match = !q || (card.textContent || '').toLowerCase().indexOf(q) >= 0;
+            card.style.display = match ? '' : 'none';
+            if (match) any = true;
+          });
+          sec.style.display = any ? '' : 'none';
+        });
+      });
+    }
   };
   window.returnToTeacherDirectory = function () {
     if (teacherDirectoryState) renderTeacherDirectory(teacherDirectoryState.docs);
@@ -676,7 +709,32 @@
       var submitButton = document.getElementById('upSubmitBtn');
       if (submitButton && submitButton.parentNode) submitButton.parentNode.insertBefore(pdfGroup, submitButton);
     }
+    if (!document.getElementById('upSubcategory')) {
+      var subGroup = document.createElement('div');
+      subGroup.className = 'form-group';
+      subGroup.innerHTML = '<label class="form-label" for="upSubcategory">📂 الفئة الفرعية للدرس (اختياري)</label><input id="upSubcategory" class="form-input" list="upSubcategoryList" maxlength="60" placeholder="مثال: النحو والصرف، الجبر، المراجعة..."><datalist id="upSubcategoryList"></datalist>';
+      var submitButton2 = document.getElementById('upSubmitBtn');
+      if (submitButton2 && submitButton2.parentNode) submitButton2.parentNode.insertBefore(subGroup, submitButton2);
+    }
+    if (!document.getElementById('upTags')) {
+      var tagsGroup = document.createElement('div');
+      tagsGroup.className = 'form-group';
+      tagsGroup.innerHTML = '<label class="form-label" for="upTags">🏷️ وسوم البحث والتصنيف (افصل بفاصلة)</label><input id="upTags" class="form-input" maxlength="200" placeholder="مثال: نحو، إعراب، مراجعة، الوحدة الأولى"><div id="upTagSuggestions" class="lt-suggest-wrap"></div>';
+      var submitButton3 = document.getElementById('upSubmitBtn');
+      if (submitButton3 && submitButton3.parentNode) submitButton3.parentNode.insertBefore(tagsGroup, submitButton3);
+    }
     ensureUploadCurriculumSelectors();
+    if (window.LessonTaxonomy && typeof window.LessonTaxonomy.bindTagSuggestions === 'function') {
+      window.LessonTaxonomy.bindTagSuggestions(
+        document.getElementById('upSubject'),
+        document.getElementById('upTitle'),
+        document.getElementById('upType'),
+        document.getElementById('upSubcategory'),
+        'upSubcategoryList',
+        document.getElementById('upTags'),
+        document.getElementById('upTagSuggestions')
+      );
+    }
   }
 
   window.submitTeacherUpload = async function () {
@@ -697,6 +755,11 @@
     var curriculumSubgroup = azharCourse ? azharCourse.subgroup : '';
     var title = field('upTitle');
     var content = field('upContent');
+    var subcategory = field('upSubcategory');
+    var rawTags = field('upTags');
+    var tags = window.LessonTaxonomy && typeof window.LessonTaxonomy.parseTagsInput === 'function'
+      ? window.LessonTaxonomy.parseTagsInput(rawTags)
+      : (rawTags ? rawTags.split(/[,،]+/).map(function (s) { return s.trim(); }).filter(Boolean) : []);
     var teacherName = field('upTeacherName') || (window.currentUser.name || '');
     var term = Number(field('upTerm') || 1);
     var imageInput = document.getElementById('upImage');
@@ -753,13 +816,14 @@
         subject: subject, subjectLabel: subjectLabel, curriculumGroup: curriculumGroup,
         curriculumSubgroup: curriculumSubgroup, branch: isAzhar ? branch : '',
         curriculumId: azharCourse ? azharCourse.id : '', term: term, title: title, content: content,
+        subcategory: subcategory, tags: tags,
         image_url: imageUrl, image_urls: imageUrls, image_urls_json: JSON.stringify(imageUrls), image_count: imageUrls.length, video_url: videoUrl, audio_url: audioUrl, pdf_url: pdfUrl,
         pdf_name: pdfFile ? pdfFile.name : '', pdf_size: pdfFile ? pdfFile.size : 0,
         status: 'pending', createdAt: now(),
         authUid: uid()
       });
       toast('تم إرسال العمل للمالك، وسيظهر للطلاب بعد الموافقة');
-      ['upTitle', 'upContent'].forEach(function (id) { var element = document.getElementById(id); if (element) element.value = ''; });
+      ['upTitle', 'upContent', 'upSubcategory', 'upTags'].forEach(function (id) { var element = document.getElementById(id); if (element) element.value = ''; });
       if (imageInput) {
         imageInput.value = '';
         if (typeof window.previewCurriculumImages === 'function') window.previewCurriculumImages(imageInput, 'teacherMultiImageHelp', 'teacherMultiImagePreview');

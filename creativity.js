@@ -206,14 +206,17 @@
   }
 
   function fitCanvas() {
-    if (!canvas) return;
+    if (!canvas || isDrawing) return;
     var rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    if (!rect.width || !rect.height || rect.width < 20 || rect.height < 20) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var targetW = Math.round(rect.width * dpr);
+    var targetH = Math.round(rect.height * dpr);
+    if (Math.abs(canvas.width - targetW) < 3 && Math.abs(canvas.height - targetH) < 3) return;
     var oldWidth = canvas.width;
     var oldHeight = canvas.height;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    canvas.width = targetW;
+    canvas.height = targetH;
     context = canvas.getContext('2d', { willReadFrequently: false });
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.lineCap = 'round';
@@ -440,10 +443,11 @@
       content.insertBefore(meta, content.firstChild);
     }
 
-    var mainToolbar = meta.nextElementSibling;
+    var mainToolbar = document.getElementById('creativeMainToolbar') || meta.nextElementSibling;
     if (mainToolbar) {
+      if (!mainToolbar.id) mainToolbar.id = 'creativeMainToolbar';
       mainToolbar.classList.add('creative-main-toolbar');
-      var undoBtn = mainToolbar.querySelector('#creativeUndoBtn') || mainToolbar.querySelector('[onclick*="drawingUndo"]');
+      var undoBtn = document.getElementById('creativeUndoBtn') || mainToolbar.querySelector('[onclick*="drawingUndo"]');
       if (!undoBtn) {
         undoBtn = makeButton('creativeUndoBtn', '↶ تراجع', '#E3F2FD', '#1976D2', undo);
         mainToolbar.insertBefore(undoBtn, mainToolbar.firstChild);
@@ -452,7 +456,7 @@
         undoBtn.classList.add('creative-action');
         undoBtn.onclick = undo;
       }
-      var redoBtn = mainToolbar.querySelector('#creativeRedoBtn') || mainToolbar.querySelector('[onclick*="drawingRedo"]');
+      var redoBtn = document.getElementById('creativeRedoBtn') || mainToolbar.querySelector('[onclick*="drawingRedo"]');
       if (!redoBtn) {
         redoBtn = makeButton('creativeRedoBtn', '↷ إعادة', '#E3F2FD', '#1976D2', redo);
         mainToolbar.insertBefore(redoBtn, undoBtn.nextSibling);
@@ -461,21 +465,22 @@
         redoBtn.classList.add('creative-action');
         redoBtn.onclick = redo;
       }
-      var galleryBtn = mainToolbar.querySelector('#creativeGalleryBtn');
+      var galleryBtn = document.getElementById('creativeGalleryBtn');
       if (!galleryBtn) {
         galleryBtn = makeButton('creativeGalleryBtn', '🖼️ المعرض', '#F3E5F5', '#7B1FA2', function () { window.openCreativeGallery(); });
         mainToolbar.appendChild(galleryBtn);
       } else galleryBtn.onclick = function () { window.openCreativeGallery(); };
-      var worksBtn = mainToolbar.querySelector('#creativeWorksBtn');
+      var worksBtn = document.getElementById('creativeWorksBtn');
       if (!worksBtn) {
         worksBtn = makeButton('creativeWorksBtn', '📁 أعمالي', '#E8F5E9', '#2E7D32', function () { window.openMyCreations(); });
         mainToolbar.appendChild(worksBtn);
       } else worksBtn.onclick = function () { window.openMyCreations(); };
     }
 
-    var palette = meta.nextElementSibling && meta.nextElementSibling.nextElementSibling;
-    if (palette && !document.getElementById('creativePalette')) {
-      var swatches = document.createElement('div');
+    var swatches = document.getElementById('creativePalette');
+    var palette = !swatches && meta.nextElementSibling && meta.nextElementSibling.nextElementSibling;
+    if (palette && !swatches) {
+      swatches = document.createElement('div');
       swatches.id = 'creativePalette';
       swatches.className = 'creative-palette';
       PALETTE.forEach(function (color) {
@@ -609,39 +614,93 @@
     window.currentSize = brushSize;
     window.isEraser = false;
 
+    var canvasWrap = canvas.parentElement;
+    if (canvasWrap && !canvasWrap.classList.contains('cs-canvas-stage')) {
+      canvasWrap.classList.add('cs-canvas-stage');
+    }
+    if (canvasWrap && !canvasWrap.__creativeResizeBound) {
+      canvasWrap.__creativeResizeBound = true;
+      var resizeTimer = null;
+      var scheduleFit = function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(fitCanvas, 90);
+      };
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(scheduleFit).observe(canvasWrap);
+      }
+      window.addEventListener('resize', scheduleFit);
+    }
+
     canvas.onpointerdown = function (event) {
       if (event.button != null && event.button !== 0) return;
       event.preventDefault();
       if (canvas.setPointerCapture) {
         try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
       }
-      isDrawing = true;
       var box = canvas.getBoundingClientRect();
+      var x = event.clientX - box.left;
+      var y = event.clientY - box.top;
+      if (window.__creativePointerDelegate && typeof window.__creativePointerDelegate.onDown === 'function') {
+        isDrawing = true;
+        window.__creativePointerDelegate.onDown(x, y, box, event);
+        return;
+      }
+      isDrawing = true;
       context.beginPath();
-      context.moveTo(event.clientX - box.left, event.clientY - box.top);
+      context.moveTo(x, y);
       context.strokeStyle = erasing ? '#FFFFFF' : currentColor;
       context.lineWidth = erasing ? Math.max(10, brushSize * 3) : brushSize;
       context.lineCap = 'round';
       context.lineJoin = 'round';
       context.globalCompositeOperation = 'source-over';
       context.fillStyle = context.strokeStyle;
-      context.arc(event.clientX - box.left, event.clientY - box.top, context.lineWidth / 2, 0, Math.PI * 2);
+      context.arc(x, y, context.lineWidth / 2, 0, Math.PI * 2);
       context.fill();
+      if (window.__creativeMirrorMode) {
+        var mx = box.width - x;
+        context.beginPath();
+        context.arc(mx, y, context.lineWidth / 2, 0, Math.PI * 2);
+        context.fill();
+      }
       context.beginPath();
-      context.moveTo(event.clientX - box.left, event.clientY - box.top);
+      context.moveTo(x, y);
+      window.__creativeLastPt = { x: x, y: y };
     };
     canvas.onpointermove = function (event) {
       if (!isDrawing) return;
       event.preventDefault();
       var box = canvas.getBoundingClientRect();
+      var x = event.clientX - box.left;
+      var y = event.clientY - box.top;
+      if (window.__creativePointerDelegate && typeof window.__creativePointerDelegate.onMove === 'function') {
+        window.__creativePointerDelegate.onMove(x, y, box, event);
+        return;
+      }
+      var prev = window.__creativeLastPt || { x: x, y: y };
       context.strokeStyle = erasing ? '#FFFFFF' : currentColor;
       context.lineWidth = erasing ? Math.max(10, brushSize * 3) : brushSize;
-      context.lineTo(event.clientX - box.left, event.clientY - box.top);
+      context.beginPath();
+      context.moveTo(prev.x, prev.y);
+      context.lineTo(x, y);
       context.stroke();
+      if (window.__creativeMirrorMode) {
+        context.beginPath();
+        context.moveTo(box.width - prev.x, prev.y);
+        context.lineTo(box.width - x, y);
+        context.stroke();
+      }
+      window.__creativeLastPt = { x: x, y: y };
     };
-    function endStroke() {
+    function endStroke(event) {
       if (!isDrawing) return;
       isDrawing = false;
+      if (window.__creativePointerDelegate && typeof window.__creativePointerDelegate.onUp === 'function') {
+        var box = canvas.getBoundingClientRect();
+        var x = event && event.clientX != null ? event.clientX - box.left : 0;
+        var y = event && event.clientY != null ? event.clientY - box.top : 0;
+        window.__creativePointerDelegate.onUp(x, y, box, event);
+        return;
+      }
       context.closePath();
       snapshot();
     }
@@ -1175,9 +1234,13 @@
 
   function animateArtworkAI() {
     if (!canvas) return toast('لوحة الرسم غير جاهزة');
+    if (typeof window.openCreativeStudioTab === 'function') {
+      window.openCreativeStudioTab('animate');
+      toast('🎬 تم فتح استوديو تحريك الرسمة');
+      return;
+    }
     var dataUrl = canvas.toDataURL('image/png');
     showPreview(dataUrl, ((document.getElementById('creativeTitleInput') || {}).value || 'رسمتي المتحركة') + ' 🎥', true);
-    toast('🎬 تم تفعيل تحريك الرسمة وتحريكها بصريًا بنجاح!');
   }
 
   function showAISetup(action) {
@@ -1230,9 +1293,9 @@
       var actions = [
         ['creativeDownloadBtn', '⬇️ تنزيل', '#E3F2FD', '#1565C0', downloadCurrent],
         ['creativeShareBtn', 'مشاركة', '#E0F2F1', '#00695C', shareCurrent],
-        ['creativeAnimatePreviewBtn', '🎞️ معاينة حركة', '#FFF8E1', '#F57F17', function () { if (canvas) showPreview(canvas.toDataURL('image/png'), (document.getElementById('creativeTitleInput') || {}).value || 'إبداع', true); }],
+        ['creativeAnimatePreviewBtn', '🎬 تحريك الرسمة', '#FFF8E1', '#F57F17', animateArtworkAI],
         ['creativeAIImproveBtn', '✨ تحسين AI', '#EDE7F6', '#4527A0', function () { if (typeof window.enhanceArtwork === 'function') return window.enhanceArtwork(); showPreviewNotice('تعذر تشغيل التحسين', 'لم يتم تحميل خدمة تحسين الرسم. تأكدي من الاتصال بالإنترنت ثم أعيدي تحميل الصفحة.'); }],
-        ['creativeAIAnimateBtn', '🎥 تحريك AI', '#EDE7F6', '#4527A0', function () { showAISetup('animate'); }]
+        ['creativeAIVideoBtn', '🎥 فيديو بالذكاء', '#E8F5E9', '#1B5E20', function () { if (typeof window.openCreativeStudioTab === 'function') window.openCreativeStudioTab('aivideo'); else animateArtworkAI(); }]
       ];
       actions.forEach(function (entry) { toolbar.appendChild(makeButton(entry[0], entry[1], entry[2], entry[3], entry[4])); });
       var canvasHolder = canvas && canvas.parentElement;
@@ -1240,6 +1303,19 @@
       else content.appendChild(toolbar);
     }
   }
+
+  window.CreativityCanvasBridge = {
+    getCanvas: function () { return document.getElementById('fullDrawingCanvas') || canvas; },
+    getContext: function () { return context; },
+    snapshot: snapshot,
+    fitCanvas: fitCanvas,
+    drawDataToCanvas: drawDataToCanvas,
+    getColor: function () { return currentColor; },
+    getBrushSize: function () { return brushSize; },
+    isErasing: function () { return erasing; },
+    setColor: setColor,
+    setBrushSize: setBrushSize
+  };
 
   window.openDrawing = openDrawing;
   window.initFullCanvas = initCanvas;

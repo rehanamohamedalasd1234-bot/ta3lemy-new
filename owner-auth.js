@@ -45,10 +45,10 @@
   function friendlyError(error) {
     var message = String(error && error.message || '').toLowerCase();
     if (message.indexOf('invalid login credentials') >= 0 || message.indexOf('invalid_credentials') >= 0 || (message.indexOf('password') >= 0 && message.indexOf('invalid') >= 0)) {
-      return 'كلمة المرور غير صحيحة. أعيدي إدخال كلمة مرور إدارة المنصة التي تم إعدادها لكِ.';
+      return 'كلمة المرور غير صحيحة. إذا لم تُضبط كلمة مرور لحساب المالك من قبل، يجب إعدادها مرة واحدة في Supabase.';
     }
     if (message.indexOf('email not confirmed') >= 0 || message.indexOf('not confirmed') >= 0) {
-      return 'تعذر تفعيل حساب إدارة المنصة. تواصلي مع الدعم لمراجعة الحساب.';
+      return 'حساب المالك غير مفعّل في خدمة المصادقة. يلزم تفعيله مرة واحدة من إعدادات Supabase.';
     }
     if (message.indexOf('fetch') >= 0 || message.indexOf('network') >= 0 || message.indexOf('failed to fetch') >= 0) {
       return 'تعذر الاتصال بخدمة الدخول. تحققي من الإنترنت ثم أعيدي المحاولة.';

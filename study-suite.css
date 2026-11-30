@@ -1,0 +1,553 @@
+/* أدوات التفوق والمذاكرة الذكية — منصة الأستاذ حافظ التعليمية */
+.study-hub-wrap {
+  margin: 14px 0 6px;
+}
+
+.study-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 420px) {
+  .study-hub-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.study-hub-card {
+  border: 0;
+  border-radius: 16px;
+  padding: 14px;
+  text-align: right;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  font-family: inherit;
+  position: relative;
+  min-height: 76px;
+}
+
+.study-hub-card:active {
+  transform: scale(0.98);
+}
+
+.study-hub-card.wide {
+  grid-column: 1 / -1;
+}
+
+.study-hub-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.2);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.study-hub-title {
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.study-hub-sub {
+  font-size: 11.5px;
+  opacity: 0.93;
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.study-hub-badge {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* Shared Screen Elements */
+.ss-screen {
+  direction: rtl;
+  background: var(--cream, #fffef7);
+}
+
+.ss-hero {
+  border-radius: 18px;
+  padding: 18px;
+  color: #fff;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+}
+
+.ss-hero h2 {
+  font-size: 19px;
+  margin: 0 0 6px;
+}
+
+.ss-hero p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+  opacity: 0.94;
+}
+
+.ss-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  background: #eef2ee;
+  padding: 5px;
+  border-radius: 14px;
+}
+
+.ss-tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 10px 8px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  color: #4b5c50;
+  cursor: pointer;
+  min-height: 42px;
+}
+
+.ss-tab.active {
+  background: #fff;
+  color: #1b5e20;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.ss-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  border: 1px solid #eef1ed;
+}
+
+.ss-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ss-btn-primary {
+  background: linear-gradient(135deg, #2e7d32, #43a047);
+  color: #fff;
+}
+
+.ss-btn-blue {
+  background: linear-gradient(135deg, #1565c0, #1e88e5);
+  color: #fff;
+}
+
+.ss-btn-gold {
+  background: linear-gradient(135deg, #b8860b, #d4a017);
+  color: #fff;
+}
+
+.ss-btn-soft {
+  background: #f1f5f2;
+  color: #243b2a;
+}
+
+.ss-btn-danger {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.ss-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ss-chip {
+  border: 1px solid #d7e2d9;
+  background: #fff;
+  color: #36493b;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.ss-chip.active {
+  background: #2e7d32;
+  color: #fff;
+  border-color: #2e7d32;
+}
+
+.ss-input,
+.ss-select,
+.ss-textarea {
+  width: 100%;
+  border: 1.5px solid #d5ded7;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #212121;
+  margin-bottom: 10px;
+}
+
+/* Flashcard 3D Flip */
+.fc-stage {
+  perspective: 1000px;
+  margin: 12px 0;
+}
+
+.fc-card {
+  position: relative;
+  min-height: 220px;
+  border-radius: 20px;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.fc-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 20px;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.fc-front {
+  background: linear-gradient(145deg, #ffffff, #f3f9f4);
+  border: 2px solid #c8e6c9;
+  color: #1b3a24;
+}
+
+.fc-back {
+  background: linear-gradient(145deg, #1b5e20, #2e7d32);
+  color: #fff;
+  transform: rotateY(180deg);
+}
+
+.fc-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  opacity: 0.78;
+  margin-bottom: 10px;
+}
+
+.fc-main {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.7;
+}
+
+.fc-note {
+  font-size: 13px;
+  margin-top: 10px;
+  opacity: 0.92;
+  line-height: 1.6;
+}
+
+/* Pomodoro Timer */
+.pomo-ring-wrap {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  margin: 10px auto 16px;
+  display: grid;
+  place-items: center;
+}
+
+.pomo-ring-svg {
+  transform: rotate(-90deg);
+  width: 210px;
+  height: 210px;
+}
+
+.pomo-ring-center {
+  position: absolute;
+  text-align: center;
+}
+
+.pomo-time {
+  font-size: 38px;
+  font-weight: 900;
+  color: #1b3a24;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomo-phase {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #556b5a;
+}
+
+.streak-banner {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.streak-box {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.streak-val {
+  font-size: 20px;
+  font-weight: 900;
+  color: #2e7d32;
+}
+
+.streak-lbl {
+  font-size: 11px;
+  color: #617266;
+  margin-top: 2px;
+}
+
+/* Official Exam Bubble Sheet (OMR) */
+.omr-top-bar {
+  position: sticky;
+  top: 58px;
+  z-index: 20;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.omr-timer {
+  font-weight: 900;
+  font-size: 16px;
+  color: #1565c0;
+  font-variant-numeric: tabular-nums;
+}
+
+.omr-timer.urgent {
+  color: #c62828;
+  animation: pulseUrgent 1s infinite;
+}
+
+@keyframes pulseUrgent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.omr-sheet {
+  background: #faf9f2;
+  border: 2px solid #d7d2bc;
+  border-radius: 16px;
+  padding: 14px;
+  margin-top: 12px;
+}
+
+.omr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 6px;
+  border-bottom: 1px dashed #e2decb;
+  gap: 8px;
+}
+
+.omr-row.is-current {
+  background: #e3f2fd;
+  border-radius: 8px;
+}
+
+.omr-qnum {
+  font-weight: 800;
+  font-size: 13px;
+  min-width: 44px;
+  color: #333;
+  cursor: pointer;
+}
+
+.omr-bubbles {
+  display: flex;
+  gap: 8px;
+}
+
+.omr-bubble {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #8d99ae;
+  background: #fff;
+  color: #2b2d42;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.omr-bubble.selected {
+  background: #1a237e;
+  border-color: #1a237e;
+  color: #fff;
+}
+
+.omr-opt-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: right;
+  border: 1.5px solid #dce3ea;
+  border-radius: 13px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  background: #fff;
+  color: #202c39;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.omr-opt-btn.selected {
+  background: #e8eaf6;
+  border-color: #1a237e;
+  color: #1a237e;
+}
+
+.omr-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  flex: 0 0 28px;
+}
+
+/* Recitation & Blank Word Tiles */
+.quran-recite-box {
+  font-family: 'Amiri', 'Cairo', serif;
+  font-size: 22px;
+  line-height: 2.3;
+  background: #fffdf5;
+  border: 1.5px solid #e6dcc0;
+  border-radius: 16px;
+  padding: 18px 16px;
+  text-align: justify;
+}
+
+.blank-word {
+  display: inline-block;
+  min-width: 58px;
+  padding: 0 8px;
+  margin: 0 3px;
+  border-radius: 8px;
+  background: #e8f5e9;
+  border: 1.5px dashed #2e7d32;
+  color: transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.blank-word.revealed {
+  background: #fff8e1;
+  border-style: solid;
+  border-color: #f9a825;
+  color: #1b5e20;
+}
+
+/* Exam Night Capsules & Dark Revision Mode */
+#examCapsulesScreen.night-mode {
+  background: #12171c;
+  color: #edf2f7;
+}
+
+#examCapsulesScreen.night-mode .ss-card {
+  background: #1c242c;
+  border-color: #2d3844;
+  color: #edf2f7;
+}
+
+#examCapsulesScreen.night-mode .ss-chip {
+  background: #1c242c;
+  border-color: #364452;
+  color: #dce4ec;
+}
+
+#examCapsulesScreen.night-mode .ss-chip.active {
+  background: #ffb300;
+  color: #12171c;
+  border-color: #ffb300;
+}
+
+#examCapsulesScreen.night-mode .ss-input {
+  background: #1c242c;
+  border-color: #364452;
+  color: #fff;
+}
+
+.capsule-formula {
+  background: #f4f8f5;
+  border-right: 4px solid #2e7d32;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  font-size: 13.5px;
+  line-height: 1.85;
+}
+
+#examCapsulesScreen.night-mode .capsule-formula {
+  background: #25303b;
+  border-right-color: #ffb300;
+  color: #f1f5f9;
+}

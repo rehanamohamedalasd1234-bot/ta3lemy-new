@@ -95,6 +95,11 @@
     }
   }
 
+  window.GamesShared = {
+    playSound: playSound,
+    awardPoints: awardPoints
+  };
+
   // ==========================================
   // --- 1. Speed Math Game ---
   // ==========================================
@@ -1133,90 +1138,222 @@
     };
   }
 
-  function renderGamesHub() {
+  var currentHubFilter = 'all';
+
+  function renderGamesHub(filterKey) {
+    if (typeof window.__cleanupMoreGames === 'function') {
+      window.__cleanupMoreGames();
+    }
+    clearInterval(mathTimer);
+
+    if (filterKey) currentHubFilter = filterKey;
     var screenEl = document.getElementById('gamesScreen');
     if (!screenEl) return;
 
     var container = document.getElementById('gamesContent');
     if (!container) return;
 
+    var userPts = (window.currentUser && window.currentUser.points) ? window.currentUser.points : 0;
+
+    var GAMES_CATALOG = [
+      {
+        id: 'xo',
+        cat: 'brain',
+        icon: '⭕',
+        iconBg: '#E3F2FD',
+        title: 'تحدي X-O الذكي',
+        meta: 'ذكاء واستراتيجية · لاعب أو لاعبان',
+        desc: 'العب ضد الكمبيوتر الذكي أو مع صديقك، مع خيار وضع أسئلة المعرفة لحجز المربعات.',
+        btnLabel: 'العب X-O الآن',
+        btnBg: 'linear-gradient(135deg,#1565C0,#1E88E5)',
+        onStart: function() { if (typeof window.startXoGame === 'function') window.startXoGame(); }
+      },
+      {
+        id: 'snake',
+        cat: 'arcade',
+        icon: '🐍',
+        iconBg: '#E8F5E9',
+        title: 'ثعبان الأرقام والمعرفة',
+        meta: 'حركة وتركيز · 3 سرعات',
+        desc: 'تحكّم بالثعبان والتقط الإجابة الصحيحة للمسألة الحسابية قبل انتهاء محاولاتك.',
+        btnLabel: 'ابدأ الثعبان',
+        btnBg: 'linear-gradient(135deg,#2E7D32,#43A047)',
+        onStart: function() { if (typeof window.startSnakeGame === 'function') window.startSnakeGame(); }
+      },
+      {
+        id: 'balloon',
+        cat: 'arcade',
+        icon: '🎈',
+        iconBg: '#FCE4EC',
+        title: 'صائد البالونات السريع',
+        meta: 'سرعة بديهة · 45 ثانية',
+        desc: 'فرقع البالونات التي تحمل الإجابة الصحيحة في الرياضيات والإنجليزي والمعلومات العامة.',
+        btnLabel: 'ابدأ الصيد',
+        btnBg: 'linear-gradient(135deg,#C2185B,#E91E63)',
+        onStart: function() { if (typeof window.startBalloonPopGame === 'function') window.startBalloonPopGame(); }
+      },
+      {
+        id: 'scramble',
+        cat: 'edu',
+        icon: '🔤',
+        iconBg: '#FFF3E0',
+        title: 'صائد الكلمات العربية',
+        meta: 'مفردات وتهجئة · 8 كلمات',
+        desc: 'رتّب الحروف المبعثرة لتكوين الكلمة المناسبة للتلميح واجمع نقاط التميز.',
+        btnLabel: 'كوّن الكلمات',
+        btnBg: 'linear-gradient(135deg,#EF6C00,#FB8C00)',
+        onStart: function() { if (typeof window.startWordScrambleGame === 'function') window.startWordScrambleGame(); }
+      },
+      {
+        id: 'puzzle',
+        cat: 'brain',
+        icon: '🧩',
+        iconBg: '#EDE7F6',
+        title: 'لغز ترتيب الأرقام',
+        meta: 'ألغاز منطقية · 3×3 و 4×4',
+        desc: 'حرّك المربعات الذكية ورتّب الأرقام بالتسلسل الصحيح في أقل عدد من الحركات.',
+        btnLabel: 'حل اللغز',
+        btnBg: 'linear-gradient(135deg,#5E35B1,#7E57C2)',
+        onStart: function() { if (typeof window.startSlidingPuzzleGame === 'function') window.startSlidingPuzzleGame(3); }
+      },
+      {
+        id: 'stroop',
+        cat: 'arcade',
+        icon: '🎨',
+        iconBg: '#E0F2F1',
+        title: 'تحدي الألوان والتركيز',
+        meta: 'قوة الملاحظة · 30 ثانية',
+        desc: 'اختبر سرعة تركيز عقلك بالتفريق الفوري بين لون الحبر والكلمة المكتوبة.',
+        btnLabel: 'اختبر تركيزك',
+        btnBg: 'linear-gradient(135deg,#00695C,#00897B)',
+        onStart: function() { if (typeof window.startStroopFocusGame === 'function') window.startStroopFocusGame(); }
+      },
+      {
+        id: 'bus',
+        cat: 'edu',
+        icon: '🚌',
+        iconBg: '#FFF8E1',
+        title: 'أتوبيس المعرفة المدرسي',
+        meta: 'مناهج دراسية · من KG1 حتى 3 ثانوي',
+        desc: 'رحلة تعليمية يقف فيها الأتوبيس عند كل صف دراسي بأسئلة منهجية ممتعة.',
+        btnLabel: 'اركب الأتوبيس',
+        btnBg: 'linear-gradient(135deg,#E65100,#F57C00)',
+        onStart: function() { startBusGame(); }
+      },
+      {
+        id: 'humor',
+        cat: 'edu',
+        icon: '🎭',
+        iconBg: '#FFFDE7',
+        title: 'تحدي الضحك والفرفشة والذكاء',
+        meta: 'فوازير وطرائف · 10 جولات',
+        desc: 'فوازير مضحكة وطرائف ذكية ترسم البسمة وتختبر نباهتك مع مستر حافظ.',
+        btnLabel: 'العب وافرح',
+        btnBg: 'linear-gradient(135deg,#D84315,#FF7043)',
+        onStart: function() { startHumorGame(); }
+      },
+      {
+        id: 'math',
+        cat: 'brain',
+        icon: '⚡',
+        iconBg: '#E8F5E9',
+        title: 'تحدي سرعة الحساب',
+        meta: 'رياضيات سريعة · 30 ثانية',
+        desc: 'حل أكبر عدد ممكن من المسائل الحسابية المتتالية قبل انتهاء العداد.',
+        levels: true
+      },
+      {
+        id: 'memory',
+        cat: 'brain',
+        icon: '🧠',
+        iconBg: '#E3F2FD',
+        title: 'لعبة الذاكرة والمطابقة',
+        meta: 'ذاكرة بصرية · 12 بطاقة',
+        desc: 'طابق البطاقات الحسابية بنواتجها الصحيحة في أقل عدد من المحاولات.',
+        btnLabel: 'ابدأ المطابقة',
+        btnBg: 'linear-gradient(135deg,#1976D2,#42A5F5)',
+        onStart: function() { startMemoryGame(); }
+      }
+    ];
+
+    var filtered = GAMES_CATALOG.filter(function(g) {
+      return currentHubFilter === 'all' || g.cat === currentHubFilter;
+    });
+
+    var cardsHtml = filtered.map(function(g) {
+      var actionsHtml = g.levels
+        ? '<div class="ga-card-actions">' +
+            '<button type="button" class="ga-level-btn" data-math-lvl="1">مبتدئ</button>' +
+            '<button type="button" class="ga-level-btn" data-math-lvl="2">بطل</button>' +
+            '<button type="button" class="ga-level-btn" data-math-lvl="3">عبقري</button>' +
+          '</div>'
+        : '<div class="ga-card-actions">' +
+            '<button type="button" class="ga-play-btn" data-game-id="' + g.id + '" style="background:' + g.btnBg + ';">' + g.btnLabel + '</button>' +
+          '</div>';
+
+      return (
+        '<div class="ga-card">' +
+          '<div class="ga-card-top">' +
+            '<div class="ga-card-icon" style="background:' + g.iconBg + ';">' + g.icon + '</div>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<h3 class="ga-card-title">' + g.title + '</h3>' +
+              '<div class="ga-card-meta">' + g.meta + '</div>' +
+              '<p class="ga-card-desc">' + g.desc + '</p>' +
+            '</div>' +
+          '</div>' +
+          actionsHtml +
+        '</div>'
+      );
+    }).join('');
+
     container.innerHTML =
-      '<div style="text-align:center;background:linear-gradient(135deg,#FFF3E0,#FFE0B2);border-radius:20px;padding:22px 16px;margin-bottom:20px;box-shadow:0 4px 12px rgba(245,124,0,0.1);">' +
-        '<div style="font-size:44px;margin-bottom:6px;">🎮✨</div>' +
-        '<h2 style="color:#E65100;margin:0 0 6px 0;font-size:22px;">واحة الألعاب والذكاء</h2>' +
-        '<p style="color:#795548;margin:0;font-size:14px;line-height:1.6;">العب، تدرّب، خض رحلة أتوبيس المعرفة واكسب نجوم التكريم في كل تحدي!</p>' +
-      '</div>' +
-
-      '<div style="display:flex;flex-direction:column;gap:15px;">' +
-
-        // Card 0: Funny & Humor Game (New addition to bring smiles)
-        '<div style="background:linear-gradient(135deg,#FFF9C4 0%,#FFF176 100%);border-radius:20px;padding:24px 20px 20px 20px;box-shadow:0 4px 16px rgba(251,192,45,0.28);border:2px solid #FBC02D;display:flex;flex-direction:column;gap:14px;position:relative;overflow:hidden;" id="cardHumorGame">' +
-          '<div style="position:absolute;top:12px;left:12px;background:#C2185B;color:#fff;font-size:11px;font-weight:bold;padding:4px 10px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.15);z-index:2;">😂 ضحك وفرفشة وذكاء</div>' +
-          '<div style="display:flex;align-items:center;gap:14px;">' +
-            '<div style="width:60px;height:60px;background:#FFEE58;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 4px 10px rgba(251,192,45,0.25);">🎭</div>' +
-            '<div style="flex:1;">' +
-              '<h3 style="margin:0 0 4px 0;color:#BF360C;font-size:18px;font-weight:bold;">تحدي الضحك والفرفشة والذكاء</h3>' +
-              '<p style="margin:0;color:#5D4037;font-size:13px;line-height:1.5;">فوازير مضحكة وطرائف ذكية ترسم البسمة على وجهك وتختبر نباهتك مع مستر حافظ! 😄</p>' +
+      '<div class="ga-wrap">' +
+        '<div class="ga-hero">' +
+          '<div class="ga-hero-text">' +
+            '<h2>🎮 واحة الألعاب والذكاء</h2>' +
+            '<p>العب، فكّر، طوّر سرعتك وذكاءك، واجمع نجوم التكريم في منصة الأستاذ حافظ.</p>' +
+            '<div class="ga-hero-meta">' +
+              '<span>10 ألعاب متنوعة</span>' +
+              '<span aria-hidden="true">·</span>' +
+              '<span>رصيدك الحالي: ' + userPts + ' نجمة</span>' +
             '</div>' +
           '</div>' +
-          '<button id="btnStartHumor" style="background:linear-gradient(135deg,#FF7043,#D84315);color:#fff;border:none;padding:12px 18px;border-radius:14px;font-weight:bold;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(216,67,21,0.3);">' +
-            '<span>😂 العب واضحك وفرفش الآن</span>' +
-          '</button>' +
         '</div>' +
-
-        // Card 1: School Bus Adventure (Featured Star Game)
-        '<div style="background:linear-gradient(135deg,#FFFDE7 0%,#FFF8E1 100%);border-radius:20px;padding:24px 20px 20px 20px;box-shadow:0 4px 16px rgba(255,179,0,0.22);border:2px solid #FFD54F;display:flex;flex-direction:column;gap:14px;position:relative;overflow:hidden;" id="cardBusGame">' +
-          '<div style="position:absolute;top:10px;left:10px;background:#E65100;color:#fff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.15);">✨ لعبة مميزة جديدة</div>' +
-          '<div style="display:flex;align-items:center;gap:14px;">' +
-            '<div style="width:60px;height:60px;background:#FFE082;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 4px 10px rgba(255,160,0,0.2);">🚌</div>' +
-            '<div style="flex:1;">' +
-              '<h3 style="margin:0 0 4px 0;color:#E65100;font-size:18px;font-weight:bold;">أتوبيس المعرفة المدرسي</h3>' +
-              '<p style="margin:0;color:#6D4C41;font-size:13px;line-height:1.5;">رحلة مشوقة يقف الأتوبيس عند كل صف دراسي (من KG1 حتى 3 ثانوي) بأسئلة منهجية مبهرة!</p>' +
-            '</div>' +
-          '</div>' +
-          '<button id="btnStartBus" style="background:linear-gradient(135deg,#FF9800,#F57F17);color:#fff;border:none;padding:12px 18px;border-radius:14px;font-weight:bold;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(245,127,23,0.3);">' +
-            '<span>🚀 اركب الأتوبيس وابدأ الرحلة</span>' +
-          '</button>' +
+        '<div class="ga-filter-bar" role="tablist" aria-label="تصنيف الألعاب">' +
+          '<button type="button" class="ga-filter-tab' + (currentHubFilter === 'all' ? ' is-active' : '') + '" data-hub-filter="all">الكل (10)</button>' +
+          '<button type="button" class="ga-filter-tab' + (currentHubFilter === 'brain' ? ' is-active' : '') + '" data-hub-filter="brain">ذكاء وألغاز</button>' +
+          '<button type="button" class="ga-filter-tab' + (currentHubFilter === 'arcade' ? ' is-active' : '') + '" data-hub-filter="arcade">سرعة وحركة</button>' +
+          '<button type="button" class="ga-filter-tab' + (currentHubFilter === 'edu' ? ' is-active' : '') + '" data-hub-filter="edu">مناهج وفرفشة</button>' +
         '</div>' +
-
-        // Card 2: Math challenge
-        '<div style="background:#fff;border-radius:18px;padding:18px;box-shadow:0 3px 12px rgba(0,0,0,0.06);border:2px solid #C8E6C9;display:flex;flex-direction:column;gap:12px;">' +
-          '<div style="display:flex;align-items:center;gap:14px;">' +
-            '<div style="width:52px;height:52px;background:#E8F5E9;color:#2E7D32;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;">⚡️</div>' +
-            '<div style="flex:1;">' +
-              '<h3 style="margin:0 0 4px 0;color:#1B5E20;font-size:17px;">تحدي سرعة الحساب والذكاء</h3>' +
-              '<p style="margin:0;color:#666;font-size:13px;">حل أكبر عدد ممكن من المسائل خلال 30 ثانية!</p>' +
-            '</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:8px;margin-top:4px;">' +
-            '<button id="btnMathLvl1" style="flex:1;background:#E8F5E9;color:#2E7D32;border:1px solid #A5D6A7;padding:10px 6px;border-radius:12px;font-weight:bold;cursor:pointer;font-size:13px;">🌱 مبتدئ</button>' +
-            '<button id="btnMathLvl2" style="flex:1;background:#C8E6C9;color:#1B5E20;border:1px solid #81C784;padding:10px 6px;border-radius:12px;font-weight:bold;cursor:pointer;font-size:13px;">🔥 بطل</button>' +
-            '<button id="btnMathLvl3" style="flex:1;background:#81C784;color:#053b0c;border:1px solid #4CAF50;padding:10px 6px;border-radius:12px;font-weight:bold;cursor:pointer;font-size:13px;">👑 عبقري</button>' +
-          '</div>' +
-        '</div>' +
-
-        // Card 3: Memory Game
-        '<div style="background:#fff;border-radius:18px;padding:18px;box-shadow:0 3px 12px rgba(0,0,0,0.06);border:2px solid #BBDEFB;display:flex;align-items:center;gap:14px;cursor:pointer;" id="btnStartMemory">' +
-          '<div style="width:52px;height:52px;background:#E3F2FD;color:#1565C0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;">🧠</div>' +
-          '<div style="flex:1;">' +
-            '<h3 style="margin:0 0 4px 0;color:#0D47A1;font-size:17px;">لعبة الذاكرة والمطابقة</h3>' +
-            '<p style="margin:0;color:#666;font-size:13px;">طابق البطاقات والمسائل بنواتجها الصحيحة بأقل حركات.</p>' +
-          '</div>' +
-          '<div style="color:#1565C0;font-size:24px;font-weight:bold;">‹</div>' +
-        '</div>' +
-
+        '<div class="ga-hub-grid">' + cardsHtml + '</div>' +
       '</div>';
 
-    var bHumor = document.getElementById('btnStartHumor'); if (bHumor) bHumor.onclick = function() { startHumorGame(); };
-    document.getElementById('btnStartBus').onclick = function() { startBusGame(); };
-    document.getElementById('btnMathLvl1').onclick = function() { startMathGame(1); };
-    document.getElementById('btnMathLvl2').onclick = function() { startMathGame(2); };
-    document.getElementById('btnMathLvl3').onclick = function() { startMathGame(3); };
-    document.getElementById('btnStartMemory').onclick = function() { startMemoryGame(); };
+    container.querySelectorAll('[data-hub-filter]').forEach(function(tab) {
+      tab.onclick = function() {
+        renderGamesHub(tab.getAttribute('data-hub-filter'));
+      };
+    });
+
+    container.querySelectorAll('[data-game-id]').forEach(function(btn) {
+      btn.onclick = function() {
+        var gid = btn.getAttribute('data-game-id');
+        var found = GAMES_CATALOG.find(function(x) { return x.id === gid; });
+        if (found && typeof found.onStart === 'function') found.onStart();
+      };
+    });
+
+    container.querySelectorAll('[data-math-lvl]').forEach(function(btn) {
+      btn.onclick = function() {
+        startMathGame(parseInt(btn.getAttribute('data-math-lvl'), 10));
+      };
+    });
   }
 
   function openEducationalGames() {
-    if (window.screenHistory) {
+    if (typeof window.__cleanupMoreGames === 'function') {
+      window.__cleanupMoreGames();
+    }
+    if (window.screenHistory && window.currentScreen !== 'gamesScreen') {
       window.screenHistory.push(window.currentScreen || 'homeScreen');
     }
     if (typeof window.showScreen === 'function') {

@@ -1,7 +1,7 @@
 {
   "name": "منصة الأستاذ حافظ التعليمية",
   "short_name": "منصة حافظ",
-  "start_url": "/ta3lemy-new/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#2E7D32",
   "theme_color": "#2E7D32",

@@ -19,65 +19,94 @@
     custom: 'محطاتي الخاصة'
   };
   var fallbackChannels = [
+    // ═══ القنوات الرياضية (تعمل داخل المنصة) ═══
     {
-      id: 'maspero-zaman-official',
-      name: 'ماسبيرو زمان — بث رسمي',
-      category: 'heritage',
-      behavior: 'external',
-      watch_url: 'https://www.maspero.eg/stream/6',
-      fallback_url: 'https://www.youtube.com/@MasperoZaman',
-      fallback_behavior: 'youtube',
-      description: 'البث الرسمي من موقع ماسبيرو، مع قناة YouTube الرسمية كبديل عند تعذر تشغيل الصفحة داخل المنصة.'
+      id: 'bein-sports-xtra-live',
+      name: 'beIN SPORTS XTRA — رياضة مفتوحة',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://bein-xtra-bein.amagi.tv/playlist.m3u8',
+      description: 'البث المفتوح لقناة beIN SPORTS XTRA — يعمل مباشرة داخل شاشة المنصة.'
     },
     {
-      id: 'rotana-classic-official',
-      name: 'روتانا كلاسيك — بث رسمي',
-      category: 'heritage',
-      behavior: 'external',
-      watch_url: 'https://rotana.net/ar/channels/#/live/rotana-classical',
-      fallback_url: 'https://www.youtube.com/channel/UCJY3eGNWSFRi5YnQiUyIgRA',
-      fallback_behavior: 'youtube',
-      description: 'صفحة البث الرسمية لروتانا كلاسيك، مع قناة YouTube الرسمية كبديل للمشاهدة عند الحاجة.'
+      id: 'mbc-masr-2-sports-live',
+      name: 'MBC مصر 2 — رياضة ومباريات',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8',
+      description: 'بث مباشر لقناة MBC مصر 2 (مباريات واستوديوهات تحليلية وبرامج).'
     },
     {
-      id: 'aljazeera-mubasher-official-live',
-      name: 'الجزيرة مباشر — البث الرسمي',
-      category: 'news',
-      behavior: 'youtube',
-      watch_url: 'https://www.youtube.com/channel/UCCv1Pd24oPErw5S7zJWltnU/live',
-      description: 'البث المباشر الرسمي لقناة الجزيرة مباشر عبر YouTube.'
+      id: 'ktv-sport-live',
+      name: 'الكويت الرياضية (KTV Sport)',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8',
+      description: 'البث المباشر لقناة الكويت الرياضية — بطولات ومباريات عربية مباشرة.'
     },
     {
-      id: 'alaraby-one-official-live',
-      name: 'العربي 1 — العربي أخبار',
-      category: 'news',
-      behavior: 'youtube',
-      watch_url: 'https://www.youtube.com/channel/UC65i3Fyq91uiUkIS0i5GLNQ/live',
-      description: 'القناة الرسمية للعربي أخبار؛ يظهر البث داخل المنصة عند توفر بث حي.'
+      id: 'ktv-sport-plus-live',
+      name: 'الكويت الرياضية بلس',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8',
+      description: 'القناة الثانية للرياضة الكويتية — تغطية مباشرة للمنافسات الرياضية.'
     },
     {
-      id: 'alaraby-two-official-live',
-      name: 'العربي 2 — بث رسمي',
-      category: 'news',
-      behavior: 'youtube',
-      watch_url: 'https://www.youtube.com/channel/UCuCtlmcyOPNqdBf_FfrS7kg/live',
-      description: 'القناة الرسمية للعربي 2 عبر YouTube، وتقدم برامج ثقافية وترفيهية للأسرة.'
+      id: 'bahrain-sports-1-live',
+      name: 'البحرين الرياضية 1',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8',
+      description: 'بث مباشر لقناة البحرين الرياضية الأولى داخل مشغل المنصة.'
     },
     {
-      id: 'extra-news-official-live',
-      name: 'إكسترا نيوز — البث الرسمي',
-      category: 'news',
-      behavior: 'youtube',
-      watch_url: 'https://www.youtube.com/channel/UC65F33K2cXk9hGDbOQYhTOw/live',
-      description: 'البث المباشر الرسمي لقناة إكسترا نيوز عبر YouTube؛ قد يظهر عند وجود بث حي من القناة.'
+      id: 'bahrain-sports-2-live',
+      name: 'البحرين الرياضية 2',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8',
+      description: 'بث مباشر لقناة البحرين الرياضية الثانية.'
     },
     {
-      id: 'maspero-channel-one-official',
-      name: 'القناة الأولى المصرية — بث رسمي مفتوح',
-      category: 'education',
-      behavior: 'external',
-      watch_url: 'https://geo.dailymotion.com/player/xi5eg.html?video=x856hbh',
-      description: 'مشغل رسمي مستضاف عبر Dailymotion من صفحة القناة الأولى على موقع ماسبيرو.'
+      id: 'oman-sports-live',
+      name: 'عُمان الرياضية',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8',
+      description: 'البث المباشر لقناة عُمان الرياضية داخل المنصة.'
+    },
+    {
+      id: 'iraqia-sport-live',
+      name: 'العراقية الرياضية',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8',
+      description: 'البث المباشر لقناة العراقية الرياضية — مباريات وبرامج رياضية.'
+    },
+    {
+      id: 'jordan-sport-live',
+      name: 'الأردن الرياضية',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8',
+      description: 'البث المباشر لقناة الأردن الرياضية.'
+    },
+    {
+      id: 'eurovision-sport-live',
+      name: 'Eurovision Sport — بطولات أولمبية',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://amg26268-amg26268c34-amgplt0018.playout.now3.amagi.tv/ts-us-e2-n1/playlist/amg26268-amg26268c34-amgplt0018/playlist.m3u8',
+      description: 'بث رياضي مفتوح للبطولات الأوروبية والألعاب الأولمبية.'
+    },
+    {
+      id: 'fubo-sports-live',
+      name: 'Fubo Sports — رياضة عالمية',
+      category: 'sports',
+      behavior: 'hls',
+      watch_url: 'https://dnf08l6u6uxnz.cloudfront.net/master.m3u8',
+      description: 'قناة رياضية مفتوحة تعمل مباشرة داخل شاشة المنصة.'
     },
     {
       id: 'on-sport-official-live',
@@ -85,7 +114,7 @@
       category: 'sports',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UCo2TvjBHS1BtyIkeGGTMe6w',
-      description: 'القناة الرسمية لـ ON Sport. يظهر البث المباشر داخل المنصة عند وجود مباراة أو برنامج حي؛ وفي غير ذلك ستجد أحدث المحتوى الرياضي الرسمي.'
+      description: 'البث الرسمي لقناة ON Sport داخل المنصة عند توفر بث مباشر.'
     },
     {
       id: 'ontime-sports-official-live',
@@ -93,7 +122,7 @@
       category: 'sports',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UCKDpgAqxLXCt9tJwWaZS8CQ',
-      description: 'مصدر رياضي رسمي على YouTube. توفر البث يتغير حسب جدول البرامج وحقوق كل مباراة.'
+      description: 'البث الرسمي لقناة ONTime Sports داخل المنصة عند توفر بث حي.'
     },
     {
       id: 'fifa-plus-official-live',
@@ -101,7 +130,107 @@
       category: 'sports',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UCc-wT5WN6__3k8It-_HM_lA',
-      description: 'قناة FIFA+ الرسمية التي تقدم مباريات وبثًا مجانيًا في دول وبطولات محددة حسب حقوق العرض.'
+      description: 'قناة FIFA+ الرسمية داخل المنصة.'
+    },
+
+    // ═══ القنوات الإخبارية (بث حي مباشر داخل المنصة) ═══
+    {
+      id: 'aljazeera-mubasher-official-live',
+      name: 'الجزيرة مباشر — البث الرسمي',
+      category: 'news',
+      behavior: 'hls',
+      watch_url: 'https://live-hls-apps-ajm-v3-fa.getaj.net/AJM/index.m3u8',
+      description: 'البث المباشر لقناة الجزيرة مباشر يعمل داخل شاشة المنصة.'
+    },
+    {
+      id: 'aljazeera-arabic-live',
+      name: 'الجزيرة الإخبارية — بث حي',
+      category: 'news',
+      behavior: 'hls',
+      watch_url: 'https://live-hls-apps-aja-v3-fa.getaj.net/AJA/index.m3u8',
+      description: 'البث المباشر لقناة الجزيرة الإخبارية داخل المنصة.'
+    },
+    {
+      id: 'alhadath-live',
+      name: 'الحدث الإخبارية — بث مباشر',
+      category: 'news',
+      behavior: 'hls',
+      watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-hadath/2ff87ec4c2f3ede35295a20637d9f8fd/index.m3u8',
+      description: 'البث المباشر لقناة الحدث داخل المنصة.'
+    },
+    {
+      id: 'asharq-news-live',
+      name: 'الشرق للأخبار — بث مباشر',
+      category: 'news',
+      behavior: 'hls',
+      watch_url: 'https://live-news.asharq.com/asharq.m3u8',
+      description: 'بث مباشر لقناة الشرق للأخبار داخل شاشة المنصة.'
+    },
+    {
+      id: 'alghad-tv-live',
+      name: 'قناة الغد الإخبارية',
+      category: 'news',
+      behavior: 'hls',
+      watch_url: 'https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8',
+      description: 'البث المباشر لقناة الغد داخل المنصة.'
+    },
+    {
+      id: 'alaraby-one-official-live',
+      name: 'العربي 1 — العربي أخبار',
+      category: 'news',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/channel/UC65i3Fyq91uiUkIS0i5GLNQ/live',
+      description: 'البث المباشر لقناة العربي أخبار داخل المنصة.'
+    },
+    {
+      id: 'alaraby-two-official-live',
+      name: 'العربي 2 — ثقافة وترفيه',
+      category: 'heritage',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/channel/UCuCtlmcyOPNqdBf_FfrS7kg/live',
+      description: 'البث المباشر لقناة العربي 2 داخل المنصة.'
+    },
+    {
+      id: 'extra-news-official-live',
+      name: 'إكسترا نيوز — البث الرسمي',
+      category: 'news',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/channel/UC65F33K2cXk9hGDbOQYhTOw/live',
+      description: 'البث المباشر الرسمي لقناة إكسترا نيوز داخل المنصة.'
+    },
+
+    // ═══ القنوات التعليمية والقرآن الكريم ═══
+    {
+      id: 'qatar-quran-tv-live',
+      name: 'تلفزيون قطر للقرآن الكريم',
+      category: 'education',
+      behavior: 'hls',
+      watch_url: 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8',
+      description: 'تلاوات قرآنية مباركة على مدار الساعة داخل المنصة.'
+    },
+    {
+      id: 'iqraa-quran-live',
+      name: 'قناة اقرأ للقرآن الكريم',
+      category: 'education',
+      behavior: 'hls',
+      watch_url: 'https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8',
+      description: 'بث مباشر لتلاوات القرآن الكريم داخل شاشة المنصة.'
+    },
+    {
+      id: 'saudi-thaqafiya-live',
+      name: 'السعودية الثقافية',
+      category: 'education',
+      behavior: 'hls',
+      watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-thaqafeyyah/28c0d2a20dbf1dc049ce15d3973f494b/index.m3u8',
+      description: 'برامج ثقافية ومعرفية وتاريخية مباشرة داخل المنصة.'
+    },
+    {
+      id: 'maspero-channel-one-official',
+      name: 'القناة الأولى المصرية — بث رسمي',
+      category: 'education',
+      behavior: 'external',
+      watch_url: 'https://geo.dailymotion.com/player/xi5eg.html?video=x856hbh',
+      description: 'مشغل رسمي يعمل مباشرة داخل شاشة المنصة.'
     },
     {
       id: 'moe-madrasetna-official',
@@ -109,7 +238,7 @@
       category: 'education',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UCnxju7_Ug6VbC6en6tBL6Aw',
-      description: 'قناة تعليمية تابعة لوزارة التربية والتعليم؛ تعرض مواد دراسية للمرحلتين الابتدائية والإعدادية.'
+      description: 'قناة تعليمية تابعة لوزارة التربية والتعليم داخل المنصة.'
     },
     {
       id: 'moe-edu-stream',
@@ -117,15 +246,7 @@
       category: 'education',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UCGgeDgjIJ3GXZcLUnExAybw',
-      description: 'قناة التسجيلات التعليمية المرتبطة ببوابة البث الرسمية لوزارة التربية والتعليم.'
-    },
-    {
-      id: 'moe-live-lessons',
-      name: 'منصة البث المباشر للحصص — الوزارة',
-      category: 'education',
-      behavior: 'external',
-      watch_url: 'https://stream.moe.gov.eg/',
-      description: 'مواعيد وجلسات افتراضية رسمية حسب الصف الدراسي؛ تتطلب اتصالًا بالإنترنت.'
+      description: 'قناة التسجيلات التعليمية الرسمية لوزارة التربية والتعليم.'
     },
     {
       id: 'nasa-official-live',
@@ -133,7 +254,7 @@
       category: 'education',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UC9SM7V7J1pAhPabOUST01fw',
-      description: 'بث رسمي من NASA عن الفضاء ومحطة الفضاء الدولية؛ قد لا يتوفر بث حي طوال الوقت.'
+      description: 'بث رسمي من NASA للعلوم والفضاء داخل المنصة.'
     },
     {
       id: 'natgeo-kids-official-live',
@@ -141,23 +262,41 @@
       category: 'education',
       behavior: 'youtube',
       watch_url: 'https://www.youtube.com/channel/UCXVCgDuD_QCkI7gTKU7-tpg',
-      description: 'قناة National Geographic Kids الرسمية: علوم وحيوانات وتجارب ومحتوى مناسب للأطفال.'
+      description: 'علوم وحيوانات وتجارب للأطفال داخل المنصة.'
+    },
+
+    // ═══ التراث والأسرة والأطفال ═══
+    {
+      id: 'mbc-masr-live',
+      name: 'MBC مصر — بث مباشر',
+      category: 'heritage',
+      behavior: 'hls',
+      watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8',
+      description: 'البث المباشر لقناة MBC مصر داخل شاشة المنصة.'
     },
     {
-      id: 'monterey-aquarium-live-cams',
-      name: 'أكواريوم مونتيري — كائنات بحرية مباشرة',
-      category: 'education',
-      behavior: 'external',
-      watch_url: 'https://www.montereybayaquarium.org/cams-videos/live-cams',
-      description: 'كاميرات مباشرة رسمية لقناديل البحر وثعالب البحر وأسماك القرش والغابة البحرية.'
+      id: 'rotana-classic-official',
+      name: 'روتانا كلاسيك — بث مباشر',
+      category: 'heritage',
+      behavior: 'hls',
+      watch_url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8',
+      description: 'البث المباشر لقناة روتانا كلاسيك داخل شاشة المنصة.'
     },
     {
-      id: 'san-diego-zoo-live-cams',
-      name: 'حديقة سان دييغو — حيوانات مباشرة',
-      category: 'education',
-      behavior: 'external',
-      watch_url: 'https://zoo.sandiegozoo.org/live-cameras',
-      description: 'كاميرات رسمية للحيوانات مثل البطاريق والباندا والنمور والزرافات.'
+      id: 'atfal-mawaheb-live',
+      name: 'أطفال ومواهب — برامج أطفال',
+      category: 'heritage',
+      behavior: 'hls',
+      watch_url: 'https://5aafcc5de91f1.streamlock.net/atfal1.com/atfal2/playlist.m3u8',
+      description: 'قناة أطفال ومواهب التعليمية والترفيهية داخل المنصة.'
+    },
+    {
+      id: 'al-saudiya-live',
+      name: 'القناة السعودية الأولى',
+      category: 'heritage',
+      behavior: 'hls',
+      watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-saudi-tv/2ad66056b51fd8c1b624854623112e43/index.m3u8',
+      description: 'البث المباشر للقناة السعودية الأولى داخل المنصة.'
     }
   ];
 
@@ -259,14 +398,14 @@
       </div>
       <div class="content" style="padding:14px;max-width:900px;margin:0 auto;">
         <div style="background:linear-gradient(135deg,#e7f5f2,#f4fbf9);border:1px solid #cce6e1;border-radius:16px;padding:13px 15px;margin-bottom:14px;color:#24524D;font-size:13px;line-height:1.8;">
-          مشاهدة القنوات التعليمية الرسمية تتم داخل شاشة التلفزيون؛ تحقق المالك مطلوب فقط لإضافة أو حذف محطة خاصة، ولا نعيد بث القنوات المحمية.
+          جميع القنوات التلفزيونية والرياضية والتعليمية تعمل مباشرة داخل شاشة التلفزيون بالمنصة دون مغادرتها.
         </div>
         <button id="tvAddChannelCta" type="button" onclick="toggleTvManage()" style="width:100%;border:0;border-radius:14px;padding:13px 15px;margin-bottom:12px;background:linear-gradient(135deg,#00796B,#26A69A);color:#fff;font:inherit;font-weight:800;box-shadow:0 5px 16px rgba(0,121,107,.18);">➕ إضافة قناة إلى محطتي الخاصة</button>
-        <div style="background:#FFF8E1;color:#6D4C41;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.8;">اضغط على شعار القناة لتشغيلها داخل شاشة التلفزيون. إذا منع المصدر التضمين ستظهر رسالة داخل الشاشة بدل إخراجك من المنصة.</div>
+        <div style="background:#FFF8E1;color:#6D4C41;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.8;">اضغط على شعار أي قناة لتشغيل البث المباشر فورًا داخل شاشة المنصة، ويمكنك التصفية بين القنوات الرياضية والإخبارية والتعليمية.</div>
         <div id="tvOwnerPanel" style="display:none;"></div>
         <section class="tv-console" aria-label="مشغل التلفزيون">
           <div id="tvLiveStage" class="tv-live-stage"><div class="tv-stage-placeholder">📺<strong>شاشة التلفزيون</strong><span>اختر قناة من الشريط بالأسفل لبدء المشاهدة</span></div></div>
-          <div class="tv-live-bar"><span><span class="tv-live-dot"></span><b id="tvNowTitle">لا توجد قناة مختارة</b></span><span id="tvNowStatus">جاهز</span></div>
+          <div class="tv-live-bar"><span><span class="tv-live-dot"></span><b id="tvNowTitle">لا توجد قناة مختارة</b></span><div style="display:flex;align-items:center;gap:6px;"><span id="tvNowStatus">جاهز</span><button type="button" id="tvMuteToggleBtn" style="display:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 8px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:11px;cursor:pointer;">🔊 الصوت</button><button type="button" id="tvFullscreenBtn" style="display:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 8px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:11px;cursor:pointer;">⛶ ملء الشاشة</button></div></div>
         </section>
         <div id="tvCategoryFilters" style="display:flex;gap:7px;overflow:auto;padding:2px 1px 10px;margin-bottom:4px;"></div>
         <div id="tvChannelStatus" role="status" style="padding:12px;color:#607D8B;text-align:center;">جاري تحميل القنوات…</div>
@@ -348,13 +487,13 @@
     var behavior = String(channel.behavior || 'external');
     var url = safeHttps(channel.watch_url);
     if (!url) return '<span class="tv-card-cta" style="color:#B71C1C;">المصدر غير متاح</span>';
-    if (behavior === 'youtube' && /youtube\.com\/channel\//i.test(url)) {
-      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">↗</span>فتح القناة الرسمية</span><span class="tv-card-source">YouTube الرسمي</span>';
+    if (behavior === 'hls' || behavior === 'video') {
+      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>تشغيل مباشر داخل المنصة</span><span class="tv-card-source">بث حي</span>';
     }
-    if (behavior === 'youtube' || behavior === 'hls' || behavior === 'video') {
+    if (behavior === 'youtube' || behavior === 'external') {
       return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>مشاهدة داخل المنصة</span><span class="tv-card-source">مشغّل داخلي</span>';
     }
-    return '<span class="tv-card-cta"><span class="tv-card-cta-icon">↗</span>فتح القناة</span><span class="tv-card-source">المصدر الرسمي</span>';
+    return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>تشغيل القناة</span><span class="tv-card-source">مشغّل داخلي</span>';
   }
 
   function renderChannels() {
@@ -416,9 +555,14 @@
         .eq('is_active', true).order('sort_order', { ascending: true }).order('name', { ascending: true }).limit(100);
       if (result.error) throw result.error;
       var remoteChannels = Array.isArray(result.data) ? result.data : [];
-      var remoteUrls = remoteChannels.map(function (channel) { return String(channel.watch_url || ''); });
-      var localFallbacks = fallbackChannels.filter(function (channel) { return remoteUrls.indexOf(String(channel.watch_url || '')) === -1; });
-      channels = localFallbacks.concat(remoteChannels);
+      var fallbackIds = {};
+      fallbackChannels.forEach(function (ch) { fallbackIds[String(ch.id)] = true; });
+      var filteredRemote = remoteChannels.filter(function (ch) {
+        // احتفظ بالنسخة المحلية المحدّثة للقنوات الأساسية حتى تبقى تعمل بالبث المباشر الداخلي
+        if (fallbackIds[String(ch.id)]) return false;
+        return true;
+      });
+      channels = fallbackChannels.concat(filteredRemote);
       verifiedOwnerSession = null;
       if (ownerRole() && window.HafezOwnerAuth) {
         try { verifiedOwnerSession = await window.HafezOwnerAuth.getVerifiedSession(); } catch (_) {}
@@ -428,7 +572,7 @@
     } catch (error) {
       console.error('[tv-channels] load failed', error && error.message || 'unknown error');
       channels = fallbackChannels.slice();
-      if (status) status.textContent = 'تعذر تحميل القنوات الآن. تحققي من الإنترنت ثم أعيدي المحاولة.';
+      if (status) status.textContent = 'اضغط على شعار أي قناة لتشغيلها مباشرة داخل المنصة.';
       renderChannels();
     }
   }
@@ -611,10 +755,16 @@
     return window.__ta3lemyHlsLoading;
   }
 
+  function toProxyUrl(url) {
+    return '/api/hls-proxy?url=' + encodeURIComponent(url);
+  }
+
   function playInTvStage(channel) {
     var stage = document.getElementById('tvLiveStage');
     var title = document.getElementById('tvNowTitle');
     var status = document.getElementById('tvNowStatus');
+    var muteBtn = document.getElementById('tvMuteToggleBtn');
+    var fsBtn = document.getElementById('tvFullscreenBtn');
     var url = safeHttps(channel && channel.watch_url);
     if (!stage || !url) { notify('مصدر القناة غير متاح حاليًا.'); return; }
     if (activeHls) { try { activeHls.destroy(); } catch (_) {} activeHls = null; }
@@ -622,16 +772,18 @@
     var oldSourceLink = stage.parentNode && stage.parentNode.querySelector('.tv-source-link');
     if (oldSourceLink) oldSourceLink.remove();
     stage.innerHTML = '';
+    if (muteBtn) muteBtn.style.display = 'none';
+    if (fsBtn) fsBtn.style.display = 'none';
     if (title) title.textContent = channel.name || 'القناة';
-    if (status) status.textContent = 'جاري التحميل…';
+    if (status) status.textContent = 'جاري تشغيل البث داخل المنصة…';
+
     if (channel.behavior === 'youtube') {
       var embedUrl = youtubeEmbedUrl(url);
       if (!embedUrl) {
         if (status) status.textContent = 'رابط YouTube غير قابل للتضمين';
-        stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>لا يمكن تضمين هذه القناة</strong><span>استخدمي رابط قناة أو بث يسمح بالتضمين.</span></div>';
+        stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>لا يمكن تشغيل هذه القناة</strong><span>تأكد من أن البث يسمح بالتضمين الداخلي.</span></div>';
         return;
       }
-      var isChannelUrl = /youtube\.com\/channel\//i.test(url);
       var frame = document.createElement('iframe');
       frame.src = embedUrl;
       frame.title = String(channel.name || 'مشغل القناة');
@@ -639,18 +791,10 @@
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
       frame.allowFullscreen = true;
       stage.appendChild(frame);
-      if (isChannelUrl) {
-        if (status) status.textContent = 'يظهر هنا فقط عند وجود بث حي رسمي';
-        var sourceLink = document.createElement('a');
-        sourceLink.href = url;
-        sourceLink.target = '_blank';
-        sourceLink.rel = 'noopener noreferrer';
-        sourceLink.textContent = '↗ فتح القناة الرسمية على YouTube';
-        sourceLink.className = 'tv-source-link';
-        stage.parentNode.insertBefore(sourceLink, stage.nextSibling);
-      } else if (status) status.textContent = 'يعمل داخل المنصة';
+      if (status) status.textContent = 'يعمل داخل المنصة';
       return;
     }
+
     if (channel.behavior === 'external') {
       var externalFrame = document.createElement('iframe');
       externalFrame.src = url;
@@ -659,39 +803,112 @@
       externalFrame.referrerPolicy = 'strict-origin-when-cross-origin';
       externalFrame.style.cssText = 'width:100%;height:100%;border:0;background:#000;';
       stage.appendChild(externalFrame);
-      var fallbackUrl = safeHttps(channel.fallback_url);
-      if (fallbackUrl) {
-        var fallbackLink = document.createElement('a');
-        fallbackLink.href = fallbackUrl;
-        fallbackLink.target = '_blank';
-        fallbackLink.rel = 'noopener noreferrer';
-        fallbackLink.textContent = '↗ فتح البديل الرسمي على YouTube';
-        fallbackLink.className = 'tv-source-link';
-        stage.parentNode.insertBefore(fallbackLink, stage.nextSibling);
-      }
-      if (status) status.textContent = 'داخل شاشة المنصة';
+      if (status) status.textContent = 'يعمل داخل المنصة';
       return;
     }
+
     var video = document.createElement('video');
-    video.controls = true; video.playsInline = true; video.autoplay = true; video.muted = true; video.preload = 'metadata';
+    video.controls = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.muted = false;
+    video.preload = 'auto';
     stage.appendChild(video);
-    video.addEventListener('playing', function () { if (status) status.textContent = 'مباشر'; });
-    video.addEventListener('error', function () { if (status) status.textContent = 'تعذر تشغيل هذا المصدر'; });
-    if (channel.behavior === 'video' || video.canPlayType('application/vnd.apple.mpegurl')) {
+
+    if (muteBtn) {
+      muteBtn.style.display = 'inline-block';
+      muteBtn.textContent = video.muted ? '🔇 صامت' : '🔊 الصوت';
+      muteBtn.onclick = function () {
+        video.muted = !video.muted;
+        muteBtn.textContent = video.muted ? '🔇 صامت' : '🔊 الصوت';
+      };
+    }
+    if (fsBtn) {
+      fsBtn.style.display = 'inline-block';
+      fsBtn.onclick = function () {
+        if (video.requestFullscreen) video.requestFullscreen().catch(function () {});
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      };
+    }
+
+    video.addEventListener('playing', function () {
+      if (status) status.textContent = '🔴 بث مباشر داخل المنصة';
+    });
+
+    function startPlayback() {
+      video.play().catch(function () {
+        // إذا منع المتصفح التشغيل بالصوت، ابدأ مكتومًا ثم يضغط المستخدم على زر الصوت
+        video.muted = true;
+        if (muteBtn) muteBtn.textContent = '🔇 اضغط للصوت';
+        video.play().catch(function () {
+          if (status) status.textContent = 'اضغط زر التشغيل ▶';
+        });
+      });
+    }
+
+    if (channel.behavior === 'video') {
       video.src = url;
-      video.play().catch(function () { if (status) status.textContent = 'اضغط تشغيل'; });
+      video.addEventListener('error', function () { if (status) status.textContent = 'تعذر تشغيل هذا الفيديو'; });
+      startPlayback();
       return;
     }
-    loadHlsJs().then(function (Hls) {
-      if (!Hls || !Hls.isSupported()) throw new Error('HLS unsupported');
-      activeHls = new Hls();
-      activeHls.loadSource(url);
-      activeHls.attachMedia(video);
-      activeHls.on(Hls.Events.MANIFEST_PARSED, function () { video.play().catch(function () {}); });
-    }).catch(function () {
-      if (status) status.textContent = 'هذا البث لا يسمح بالتشغيل داخل الصفحة';
-      stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>تعذر تشغيل القناة داخل الشاشة</strong><span>المصدر منع التضمين أو لا يدعم التشغيل المباشر.</span></div>';
+
+    var triedProxy = false;
+    function attachHls(sourceUrl) {
+      if (activeHls) { try { activeHls.destroy(); } catch (_) {} activeHls = null; }
+      if (video.canPlayType('application/vnd.apple.mpegurl') && !window.Hls) {
+        video.src = sourceUrl;
+        startPlayback();
+        return;
+      }
+      loadHlsJs().then(function (Hls) {
+        if (!Hls || !Hls.isSupported()) {
+          if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = sourceUrl;
+            startPlayback();
+            return;
+          }
+          throw new Error('HLS unsupported');
+        }
+        activeHls = new Hls({ enableWorker: true, lowLatencyMode: true });
+        activeHls.loadSource(sourceUrl);
+        activeHls.attachMedia(video);
+        activeHls.on(Hls.Events.MANIFEST_PARSED, function () {
+          startPlayback();
+        });
+        activeHls.on(Hls.Events.ERROR, function (_event, data) {
+          if (data && data.fatal) {
+            if (!triedProxy && sourceUrl.indexOf('/api/hls-proxy') === -1) {
+              triedProxy = true;
+              if (status) status.textContent = 'جاري التحويل عبر خادم البث الداخلي…';
+              attachHls(toProxyUrl(url));
+            } else {
+              if (status) status.textContent = 'البث متوقف مؤقتًا من المصدر';
+            }
+          }
+        });
+      }).catch(function () {
+        if (!triedProxy && sourceUrl.indexOf('/api/hls-proxy') === -1) {
+          triedProxy = true;
+          video.src = toProxyUrl(url);
+          startPlayback();
+        } else {
+          if (status) status.textContent = 'تعذر تشغيل البث حاليًا';
+          stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>البث متوقف مؤقتًا</strong><span>جرّب قناة أخرى من القائمة بالأسفل.</span></div>';
+        }
+      });
+    }
+
+    video.addEventListener('error', function () {
+      if (!triedProxy) {
+        triedProxy = true;
+        attachHls(toProxyUrl(url));
+      } else if (status) {
+        status.textContent = 'تعذر تشغيل البث حاليًا';
+      }
     });
+
+    attachHls(url);
   }
 
   function openPlayer(channel) {
