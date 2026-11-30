@@ -551,3 +551,213 @@
   border-right-color: #ffb300;
   color: #f1f5f9;
 }
+
+/* Cascading Filters & Owner CRUD Controls */
+.ss-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 560px) {
+  .ss-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ss-filter-grid .ss-select {
+  margin-bottom: 0;
+  min-height: 44px;
+}
+
+.ss-owner-bar {
+  background: linear-gradient(135deg, #fff8e1, #fffde7);
+  border: 1.5px solid #f0d27a;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ss-owner-bar-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #6d4c00;
+}
+
+.ss-owner-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ss-btn-mini {
+  border: 0;
+  border-radius: 10px;
+  padding: 6px 11px;
+  min-height: 36px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 600px) {
+  .ss-btn-mini {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+.ss-meta-line {
+  font-size: 12px;
+  font-weight: 700;
+  color: #556674;
+  margin-bottom: 4px;
+}
+
+.ss-q-edit-item {
+  border: 1px solid #e1e8e3;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #fafcfa;
+}
+
+.cce-eval-card {
+  background: linear-gradient(135deg, #f3faf5, #f5f9ff);
+  border: 1px solid #cfe3d5;
+  border-right: 4px solid #1b5e20;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+/* Global Night / Dark Mode Support for Study Suite */
+body.dark-mode .ss-screen {
+  background: #121212;
+  color: #e8ece9;
+}
+
+body.dark-mode .ss-card,
+body.dark-mode .streak-box,
+body.dark-mode .omr-top-bar {
+  background: #1e1e1e;
+  border-color: #333;
+  color: #e8ece9;
+}
+
+body.dark-mode .ss-tabs {
+  background: #232323;
+}
+
+body.dark-mode .ss-tab {
+  color: #b7c2ba;
+}
+
+body.dark-mode .ss-tab.active {
+  background: #2e7d32;
+  color: #fff;
+}
+
+body.dark-mode .ss-input,
+body.dark-mode .ss-select,
+body.dark-mode .ss-textarea {
+  background: #252525;
+  border-color: #3b3b3b;
+  color: #f1f5f2;
+}
+
+body.dark-mode .ss-chip {
+  background: #252525;
+  border-color: #3b3b3b;
+  color: #dce4de;
+}
+
+body.dark-mode .ss-chip.active {
+  background: #2e7d32;
+  border-color: #2e7d32;
+  color: #fff;
+}
+
+body.dark-mode .ss-btn-soft {
+  background: #2a2a2a;
+  color: #e2e8e4;
+}
+
+body.dark-mode .quran-recite-box {
+  background: #1b221e;
+  border-color: #324438;
+  color: #f3f7f4;
+}
+
+body.dark-mode .omr-sheet {
+  background: #1b1e23;
+  border-color: #343b46;
+}
+
+body.dark-mode .omr-row {
+  border-bottom-color: #2d3440;
+}
+
+body.dark-mode .omr-row.is-current {
+  background: #233046;
+}
+
+body.dark-mode .omr-opt-btn {
+  background: #242930;
+  border-color: #37404c;
+  color: #edf2f7;
+}
+
+body.dark-mode .omr-opt-btn.selected {
+  background: #26325b;
+  border-color: #5c6bc0;
+  color: #fff;
+}
+
+body.dark-mode .ss-owner-bar {
+  background: #2c2614;
+  border-color: #6b5620;
+}
+
+body.dark-mode .ss-owner-bar-title {
+  color: #ffe082;
+}
+
+body.dark-mode .ss-q-edit-item {
+  background: #242725;
+  border-color: #363d38;
+}
+
+body.dark-mode .cce-eval-card {
+  background: #1a241e;
+  border-color: #2f4636;
+  color: #e5efe8;
+}
+
+body.dark-mode #examCapsulesScreen.night-mode .ss-select {
+  background: #1c242c;
+  border-color: #364452;
+  color: #fff;
+}
+
+body.dark-mode #cceQuizSection {
+  background: #1c241e !important;
+  border-color: #2f4636 !important;
+  color: #e8f0ea;
+}
+
+body.dark-mode .cce-choice-btn {
+  background: #252b27 !important;
+  border-color: #3a463d !important;
+  color: #edf3ee !important;
+}

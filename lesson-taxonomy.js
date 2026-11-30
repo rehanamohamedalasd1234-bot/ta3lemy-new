@@ -283,6 +283,7 @@
         if (!item) return;
         var id = String(item.id != null ? item.id : fallbackId || '');
         if (!id || byId[id]) return;
+        if (id.indexOf('__study_') === 0 || item.grade === '__system__' || String(item.type || '').indexOf('__study_') === 0) return;
         var merged = Object.assign({ id: id }, item);
         byId[id] = merged;
         out.push(merged);
