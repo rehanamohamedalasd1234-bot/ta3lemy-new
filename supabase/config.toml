@@ -1,0 +1,5 @@
+[functions.tv-iptv-stream]
+verify_jwt = false
+
+[functions.tv-iptv-admin]
+verify_jwt = true

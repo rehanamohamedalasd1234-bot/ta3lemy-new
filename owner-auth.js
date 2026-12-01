@@ -25,8 +25,11 @@
           detectSessionInUrl: false
         }
       });
-      client.auth.onAuthStateChange(function () {
+      client.auth.onAuthStateChange(function (event) {
         try { window.dispatchEvent(new CustomEvent('ta3lemy-owner-auth-changed')); } catch (_) {}
+        if (event === 'SIGNED_OUT') {
+          try { window.dispatchEvent(new CustomEvent('ta3lemy-owner-auth-signed-out')); } catch (_) {}
+        }
       });
     }
     return client;

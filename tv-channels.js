@@ -497,7 +497,7 @@
       @media(max-width:700px){#tvChannelsScreen .tv-console{padding:7px;border-radius:18px}#tvChannelsScreen .tv-live-stage{height:56.25vw;height:min(56.25vw,62svh,62dvh);min-height:180px;border-radius:13px}#tvChannelsScreen .tv-channel-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#tvChannelsScreen .tv-channel-card{border-radius:11px}#tvChannelsScreen .tv-card-open{padding:5px;align-items:stretch}#tvChannelsScreen .tv-card-head{min-height:0}#tvChannelsScreen .tv-logo-box{height:56px;border-radius:9px}#tvChannelsScreen .tv-channel-info,#tvChannelsScreen .tv-channel-desc,#tvChannelsScreen .tv-card-footer{display:none}#tvChannelsScreen .tv-card-admin{display:none}#tvChannelsScreen .tv-channel-card:before{height:3px}}
       @media (orientation:landscape) and (max-height:600px){#tvChannelsScreen .tv-live-stage{height:calc(100dvh - 175px);min-height:150px;max-height:calc(100dvh - 175px)}#tvChannelsScreen .tv-live-bar{font-size:11px;padding-top:6px}}
       @media(max-width:360px){#tvChannelsScreen .tv-channel-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#tvChannelsScreen .tv-logo-box{height:50px}#tvChannelsScreen .tv-channel-name{font-size:9px}}
-      @media(max-width:700px){#tvChannelsScreen .content{padding:0 0 100px;max-width:none}#tvChannelsScreen .tv-console{margin:0 0 10px;padding:0;border-radius:0;background:#111827}#tvChannelsScreen .tv-live-stage{width:100%;border-radius:0}#tvChannelsScreen .tv-live-bar{padding:8px 10px 2px}#tvChannelsScreen .tv-channel-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;padding:4px 10px 14px!important}#tvChannelsScreen .tv-channel-card{min-width:0!important;width:auto!important;display:block!important;border-radius:10px}#tvChannelsScreen .tv-card-open{display:block!important;width:100%;padding:5px!important}#tvChannelsScreen .tv-card-head{display:block!important;min-height:0!important}#tvChannelsScreen .tv-logo-box{width:100%;height:56px;margin:0;border-radius:8px}#tvChannelsScreen .tv-channel-info{display:block!important;margin-top:3px;text-align:center}#tvChannelsScreen .tv-category-pill,#tvChannelsScreen .tv-channel-desc,#tvChannelsScreen .tv-card-footer,#tvChannelsScreen .tv-card-admin{display:none!important}#tvChannelsScreen .tv-channel-name{display:block;margin:0;color:#203a37;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+      @media(max-width:700px){#tvChannelsScreen .content{padding:0 0 100px;max-width:none}#tvChannelsScreen .tv-console{margin:0 0 10px;padding:0;border-radius:0;background:#111827}#tvChannelsScreen .tv-live-stage{width:100%;border-radius:0}#tvChannelsScreen .tv-live-bar{padding:8px 10px 2px}#tvChannelsScreen .tv-channel-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;padding:4px 10px 14px!important}#tvChannelsScreen .tv-channel-card{min-width:0!important;width:auto!important;display:block!important;border-radius:10px}#tvChannelsScreen .tv-card-open{display:block!important;width:100%;padding:5px!important}#tvChannelsScreen .tv-card-head{display:block!important;min-height:0!important}#tvChannelsScreen .tv-logo-box{width:100%;height:56px;margin:0;border-radius:8px}#tvChannelsScreen .tv-channel-info{display:block!important;margin-top:3px;text-align:center}#tvChannelsScreen .tv-category-pill,#tvChannelsScreen .tv-channel-desc,#tvChannelsScreen .tv-card-footer{display:none!important}#tvChannelsScreen .tv-card-admin{display:flex!important;justify-content:center;padding:0 4px 6px!important}#tvChannelsScreen .tv-card-delete{width:100%;min-height:36px;padding:4px 2px;font-size:9px;line-height:1.2;white-space:normal}#tvChannelsScreen .tv-channel-name{display:block;margin:0;color:#203a37;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
       @media(prefers-reduced-motion:reduce){#tvChannelsScreen .tv-channel-card{transition:none}}
     `;
     screen.innerHTML = `
@@ -678,11 +678,19 @@
     channels = fallbackChannels.slice();
     renderChannels();
     try {
-      var result = await getPublicClient().from('tv_channels')
-        .select('id,name,category,behavior,watch_url,logo_url,description,sort_order,is_active')
-        .eq('is_active', true).order('sort_order', { ascending: true }).order('name', { ascending: true }).limit(100);
-      if (result.error) throw result.error;
-      var remoteChannels = Array.isArray(result.data) ? result.data : [];
+      var remoteChannels = [];
+      var offset = 0;
+      var pageSize = 500;
+      while (offset < 5000) {
+        var result = await getPublicClient().from('tv_channels')
+          .select('id,name,category,behavior,watch_url,logo_url,description,sort_order,is_active')
+          .eq('is_active', true).order('sort_order', { ascending: true }).order('name', { ascending: true }).range(offset, offset + pageSize - 1);
+        if (result.error) throw result.error;
+        var page = Array.isArray(result.data) ? result.data : [];
+        remoteChannels = remoteChannels.concat(page);
+        if (page.length < pageSize) break;
+        offset += pageSize;
+      }
       var fallbackIds = {};
       fallbackChannels.forEach(function (ch) { fallbackIds[String(ch.id)] = true; });
       var filteredRemote = remoteChannels.filter(function (ch) {
@@ -1168,6 +1176,9 @@
   };
 
   window.addEventListener('ta3lemy-owner-auth-changed', function () {
+    if (document.getElementById('tvChannelsScreen')) loadChannels();
+  });
+  window.addEventListener('ta3lemy-tv-channels-refresh', function () {
     if (document.getElementById('tvChannelsScreen')) loadChannels();
   });
 })();
