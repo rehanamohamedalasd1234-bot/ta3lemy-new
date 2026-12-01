@@ -34,12 +34,13 @@
     card.id = 'tvXtreamManager';
     card.style.cssText = 'background:#F3F8FF;border:1px solid #BBDEFB;border-radius:15px;padding:14px;margin:12px 0;color:#263238;';
     card.innerHTML = '<div style="font-weight:800;color:#0D47A1;font-size:16px;">📡 استيراد قنوات IPTV / Xtream</div>' +
-      '<p style="font-size:12px;line-height:1.8;margin:6px 0 12px;color:#455A64;">أدخلي بيانات المزود هنا فقط، ثم اختاري القنوات التي تريدين عرضها. للفحص تُرسل البيانات بأمان إلى خادم المنصة، وعند إضافة القنوات تُحفظ مشفّرة في Vault ولا تُكتب في سجل القنوات أو تخزين المتصفح. يلزم عنوان HTTPS ودعم HLS بصيغة m3u8.</p>' +
+      '<p style="font-size:12px;line-height:1.8;margin:6px 0 12px;color:#455A64;">أدخلي بيانات المزود هنا فقط، ثم اختاري القنوات التي تريدين عرضها. تُرسل البيانات إلى خادم المنصة، وعند الإضافة تُحفظ مشفّرة في Vault ولا تُكتب في سجل القنوات أو تخزين المتصفح. يلزم دعم HLS بصيغة m3u8.</p>' +
       '<div style="display:grid;gap:9px;">' +
         '<label style="font-size:12px;font-weight:700;">اسم الاشتراك<input id="tvXtreamLabel" maxlength="80" autocomplete="off" placeholder="مثال: اشتراكي الرياضي" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"></label>' +
-        '<label style="font-size:12px;font-weight:700;">رابط خادم المزود (HTTPS)<input id="tvXtreamServer" type="url" maxlength="512" inputmode="url" autocomplete="url" placeholder="https://provider.example:8443" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
+        '<label style="font-size:12px;font-weight:700;">رابط خادم المزود<input id="tvXtreamServer" type="url" maxlength="512" inputmode="url" autocomplete="url" placeholder="https://provider.example:8443 أو http://…" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
         '<label style="font-size:12px;font-weight:700;">اسم المستخدم<input id="tvXtreamUsername" maxlength="120" autocomplete="off" autocapitalize="none" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
         '<label style="font-size:12px;font-weight:700;">كلمة المرور<input id="tvXtreamPassword" type="password" maxlength="300" autocomplete="new-password" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
+        '<label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid #FFCC80;border-radius:9px;background:#FFF8E1;color:#6D4C41;font-size:12px;line-height:1.8;"><input id="tvXtreamHttpAck" type="checkbox" style="width:18px;height:18px;flex:0 0 auto;margin-top:2px;"><span>أوافق على تجربة HTTP غير المشفّر. أفهم أن مزوّد الإنترنت أو أي وسيط على الشبكة قد يتمكن من رؤية بيانات الدخول والبث.</span></label>' +
         '<button id="tvXtreamScanBtn" type="button" style="' + buttonStyle('#1976D2', '#fff') + '">🔎 فحص الاشتراك وجلب القنوات</button>' +
       '</div>' +
       '<div id="tvXtreamResults" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #D6E4F0;">' +
@@ -56,7 +57,7 @@
       '</div>' +
       '<div id="tvXtreamStatus" role="status" aria-live="polite" style="font-size:12px;line-height:1.8;margin-top:9px;"></div>' +
       '<div style="margin-top:14px;padding-top:10px;border-top:1px solid #D6E4F0;"><strong style="font-size:13px;">اشتراكات Xtream المضافة</strong><div id="tvXtreamSources" style="display:grid;gap:7px;margin-top:8px;"></div></div>' +
-      '<div style="font-size:11px;color:#6D4C41;line-height:1.8;margin-top:10px;">يعرض المشغّل القنوات المسموح بمشاركتها فقط. قد لا يعمل البث إذا كان المزود لا يدعم HLS أو كان عنوانه لا يستخدم HTTPS.</div>';
+      '<div style="font-size:11px;color:#6D4C41;line-height:1.8;margin-top:10px;">يُسمح بعنوان HTTP بعد تحديد الموافقة أعلاه فقط، ويُقصر اتصال HTTP على خادم المزود نفسه. قد لا يعمل البث إذا لم يدعم المزود HLS بصيغة m3u8 أو كان اسم الخادم غير متاح.</div>';
     return card;
   }
 
@@ -152,8 +153,14 @@
     var username = document.getElementById('tvXtreamUsername');
     var password = document.getElementById('tvXtreamPassword');
     var label = document.getElementById('tvXtreamLabel');
+    var httpAck = document.getElementById('tvXtreamHttpAck');
     if (!label || !label.value.trim() || !server || !username || !username.value.trim() || !password || !password.value) {
       setStatus('أدخلي اسم الاشتراك ورابط الخادم واسم المستخدم وكلمة المرور.', true);
+      return;
+    }
+    var allowInsecureHttp = !!(httpAck && httpAck.checked);
+    if (/^http:\/\//i.test(server.value.trim()) && !allowInsecureHttp) {
+      setStatus('للتجربة عبر HTTP، حددي مربع الموافقة بعد قراءة التحذير. اتصال HTTP غير مشفّر.', true);
       return;
     }
     state.isBusy = true;
@@ -166,13 +173,14 @@
         action: 'xtream_scan',
         server_url: server.value.trim(),
         username: username.value.trim(),
-        password: password.value
+        password: password.value,
+        allow_insecure_http: allowInsecureHttp
       });
       if (!document.getElementById('tvXtreamManager')) {
         clearScanState();
         return;
       }
-      state.credentials = { server_url: server.value.trim(), username: username.value.trim(), password: password.value };
+      state.credentials = { server_url: server.value.trim(), username: username.value.trim(), password: password.value, allow_insecure_http: allowInsecureHttp };
       state.channels = (Array.isArray(data.channels) ? data.channels : []).map(function (channel) {
         return {
           stream_id: String(channel.stream_id || ''),
@@ -221,6 +229,7 @@
         server_url: state.credentials.server_url,
         username: state.credentials.username,
         password: state.credentials.password,
+        allow_insecure_http: state.credentials.allow_insecure_http === true,
         selected: selected.map(function (channel) { return channel.stream_id; })
       });
       setStatus('تمت إضافة ' + result.imported + ' قناة. ستظهر في «قنواتي»، ويمكن حذف كل قناة من بطاقتها أو حذف الاشتراك مع قنواته من قائمة الاشتراكات.');

@@ -87,10 +87,11 @@ function isPrivateHost(hostname: string): boolean {
   return false;
 }
 
-function validTarget(value: string): URL {
+function validTarget(value: string, allowedHttpOrigin: string | null = null): URL {
   let url: URL;
   try { url = new URL(value); } catch (_) { throw new Error("invalid upstream URL"); }
-  if (url.protocol !== "https:" || url.username || url.password || isPrivateHost(url.hostname) || url.href.length > 4096) {
+  const allowedHttp = url.protocol === "http:" && !!allowedHttpOrigin && url.origin === allowedHttpOrigin;
+  if ((url.protocol !== "https:" && !allowedHttp) || url.username || url.password || isPrivateHost(url.hostname) || url.href.length > 4096) {
     throw new Error("upstream URL rejected");
   }
   return url;
@@ -155,7 +156,11 @@ async function openToken(token: string): Promise<ProxyPayload> {
       !["playlist", "resource"].includes(payload.kind) || !Number.isFinite(payload.exp) || payload.exp < Date.now() / 1000 || payload.exp > Date.now() / 1000 + TOKEN_TTL_SECONDS + 60) {
     throw new Error("expired or invalid token");
   }
-  validTarget(payload.target_url);
+  let target: URL;
+  try { target = new URL(payload.target_url); } catch (_) { throw new Error("invalid token target"); }
+  if (target.username || target.password || isPrivateHost(target.hostname) || target.href.length > 4096 || !["https:", "http:"].includes(target.protocol)) {
+    throw new Error("invalid token target");
+  }
   return payload;
 }
 
@@ -180,15 +185,21 @@ async function loadChannel(admin: ReturnType<typeof getAdminClient>, channelId: 
   return { streamId: String(rowResult.data.stream_id), credentials };
 }
 
-function serverStreamUrl(credentials: Credentials, streamId: string): URL {
-  const base = new URL(credentials.server_url);
-  if (base.protocol !== "https:" || base.username || base.password || isPrivateHost(base.hostname)) throw new Error("invalid provider server");
-  const streamPath = `live/${encodeURIComponent(credentials.username)}/${encodeURIComponent(credentials.password)}/${encodeURIComponent(streamId)}.m3u8`;
-  return validTarget(new URL(streamPath, base).href);
+function httpOriginFor(credentials: Credentials): string | null {
+  const server = new URL(credentials.server_url);
+  return server.protocol === "http:" ? server.origin : null;
 }
 
-async function fetchSafe(target: URL, request: Request, timeoutMs: number): Promise<SafeFetchResult> {
-  let current = validTarget(target.href);
+function serverStreamUrl(credentials: Credentials, streamId: string): URL {
+  const base = new URL(credentials.server_url);
+  const allowedHttpOrigin = httpOriginFor(credentials);
+  if ((base.protocol !== "https:" && !allowedHttpOrigin) || base.username || base.password || isPrivateHost(base.hostname)) throw new Error("invalid provider server");
+  const streamPath = `live/${encodeURIComponent(credentials.username)}/${encodeURIComponent(credentials.password)}/${encodeURIComponent(streamId)}.m3u8`;
+  return validTarget(new URL(streamPath, base).href, allowedHttpOrigin);
+}
+
+async function fetchSafe(target: URL, request: Request, timeoutMs: number, allowedHttpOrigin: string | null = null): Promise<SafeFetchResult> {
+  let current = validTarget(target.href, allowedHttpOrigin);
   const headers = new Headers({ "Accept": "*/*", "User-Agent": "Ta3lemy-TV/1.0" });
   const range = request.headers.get("range");
   if (range && /^bytes=\d*-\d*$/.test(range)) headers.set("Range", range);
@@ -207,7 +218,7 @@ async function fetchSafe(target: URL, request: Request, timeoutMs: number): Prom
       clearTimeout(timer);
       const location = response.headers.get("location");
       if (!location || redirects === 3) throw new Error("upstream redirect rejected");
-      current = validTarget(new URL(location, current).href);
+      current = validTarget(new URL(location, current).href, allowedHttpOrigin);
       continue;
     }
     let released = false;
@@ -283,8 +294,8 @@ function guessKind(url: URL): "playlist" | "resource" {
   return /\.(m3u8|m3u)(?:$)/i.test(url.pathname) ? "playlist" : "resource";
 }
 
-async function tokenUrl(channelId: string, targetValue: string, kind: "playlist" | "resource"): Promise<string> {
-  const target = validTarget(targetValue);
+async function tokenUrl(channelId: string, targetValue: string, kind: "playlist" | "resource", allowedHttpOrigin: string | null): Promise<string> {
+  const target = validTarget(targetValue, allowedHttpOrigin);
   const token = await seal({ channel_id: channelId, target_url: target.href, kind, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS });
   const base = String(Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
   return `${base}/functions/v1/tv-iptv-stream/proxy?token=${encodeURIComponent(token)}`;
@@ -295,8 +306,8 @@ function countManifestUri(counter: { count: number }): void {
   if (counter.count > MAX_MANIFEST_URIS) throw new Error("manifest contains too many URIs");
 }
 
-async function rewriteManifest(text: string, baseUrl: string, channelId: string): Promise<string> {
-  const base = validTarget(baseUrl);
+async function rewriteManifest(text: string, baseUrl: string, channelId: string, allowedHttpOrigin: string | null): Promise<string> {
+  const base = validTarget(baseUrl, allowedHttpOrigin);
   const lines = text.split(/\r?\n/);
   if (lines.length > MAX_MANIFEST_LINES) throw new Error("manifest contains too many lines");
   const counter = { count: 0 };
@@ -305,13 +316,13 @@ async function rewriteManifest(text: string, baseUrl: string, channelId: string)
     const trimmed = line.trim();
     if (!trimmed) { output.push(line); continue; }
     if (trimmed.startsWith("#")) {
-      const rewritten = await replaceUriAttributes(line, base, channelId, counter);
+      const rewritten = await replaceUriAttributes(line, base, channelId, counter, allowedHttpOrigin);
       output.push(rewritten);
       continue;
     }
     countManifestUri(counter);
-    const target = validTarget(new URL(trimmed, base).href);
-    output.push(await tokenUrl(channelId, target.href, guessKind(target)));
+    const target = validTarget(new URL(trimmed, base).href, allowedHttpOrigin);
+    output.push(await tokenUrl(channelId, target.href, guessKind(target), allowedHttpOrigin));
   }
   const rewritten = output.join("\n");
   if (new TextEncoder().encode(rewritten).byteLength > MAX_REWRITTEN_MANIFEST_BYTES) {
@@ -320,7 +331,7 @@ async function rewriteManifest(text: string, baseUrl: string, channelId: string)
   return rewritten;
 }
 
-async function replaceUriAttributes(line: string, base: URL, channelId: string, counter: { count: number }): Promise<string> {
+async function replaceUriAttributes(line: string, base: URL, channelId: string, counter: { count: number }, allowedHttpOrigin: string | null): Promise<string> {
   const pattern = /URI="([^"]+)"/g;
   let result = "";
   let cursor = 0;
@@ -331,8 +342,8 @@ async function replaceUriAttributes(line: string, base: URL, channelId: string, 
     const start = match.index ?? 0;
     const end = start + match[0].length;
     result += line.slice(cursor, start);
-    const target = validTarget(new URL(value, base).href);
-    const replacement = await tokenUrl(channelId, target.href, guessKind(target));
+    const target = validTarget(new URL(value, base).href, allowedHttpOrigin);
+    const replacement = await tokenUrl(channelId, target.href, guessKind(target), allowedHttpOrigin);
     result += `URI="${replacement}"`;
     cursor = end;
   }
@@ -342,8 +353,9 @@ async function replaceUriAttributes(line: string, base: URL, channelId: string, 
 async function serveInitialPlaylist(request: Request, admin: ReturnType<typeof getAdminClient>, channelId: string, origin: string | null): Promise<Response> {
   const loaded = await loadChannel(admin, channelId);
   if (!loaded) return jsonError(404, "القناة غير متاحة.", origin);
+  const allowedHttpOrigin = httpOriginFor(loaded.credentials);
   const target = serverStreamUrl(loaded.credentials, loaded.streamId);
-  const fetched = await fetchSafe(target, request, 25000);
+  const fetched = await fetchSafe(target, request, 25000, allowedHttpOrigin);
   const upstream = fetched.response;
   if (!upstream.ok) {
     try { await upstream.body?.cancel(); } catch (_) {}
@@ -360,7 +372,7 @@ async function serveInitialPlaylist(request: Request, admin: ReturnType<typeof g
   try { text = await readBoundedText(upstream.body, MAX_MANIFEST_BYTES); } finally { fetched.release(); }
   if (text.length > MAX_MANIFEST_BYTES || !/^\s*#EXTM3U\b/m.test(text)) return jsonError(502, "المزود لم يُرجع قائمة HLS صالحة. تأكدي من دعم صيغة m3u8.", origin);
   const finalUrl = upstream.url || target.href;
-  const rewritten = await rewriteManifest(text, finalUrl, channelId);
+  const rewritten = await rewriteManifest(text, finalUrl, channelId, allowedHttpOrigin);
   return new Response(rewritten, {
     status: 200,
     headers: headersFor(origin, { "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8" }),
@@ -370,9 +382,11 @@ async function serveInitialPlaylist(request: Request, admin: ReturnType<typeof g
 async function serveProxyResource(request: Request, admin: ReturnType<typeof getAdminClient>, token: string, origin: string | null): Promise<Response> {
   let payload: ProxyPayload;
   try { payload = await openToken(token); } catch (_) { return jsonError(403, "انتهت صلاحية رابط البث أو أنه غير صالح.", origin); }
-  if (!await isChannelActive(admin, payload.channel_id)) return jsonError(404, "القناة غير متاحة.", origin);
-  const target = validTarget(payload.target_url);
-  const fetched = await fetchSafe(target, request, 30000);
+  const loaded = await loadChannel(admin, payload.channel_id);
+  if (!loaded) return jsonError(404, "القناة غير متاحة.", origin);
+  const allowedHttpOrigin = httpOriginFor(loaded.credentials);
+  const target = validTarget(payload.target_url, allowedHttpOrigin);
+  const fetched = await fetchSafe(target, request, 30000, allowedHttpOrigin);
   const upstream = fetched.response;
   if (!upstream.ok) {
     try { await upstream.body?.cancel(); } catch (_) {}
@@ -389,7 +403,7 @@ async function serveProxyResource(request: Request, admin: ReturnType<typeof get
     let text = "";
     try { text = await readBoundedText(upstream.body, MAX_MANIFEST_BYTES); } finally { fetched.release(); }
     if (text.length > MAX_MANIFEST_BYTES || !/^\s*#EXTM3U\b/m.test(text)) return jsonError(502, "قائمة HLS الفرعية غير صالحة.", origin);
-    const rewritten = await rewriteManifest(text, upstream.url || target.href, payload.channel_id);
+    const rewritten = await rewriteManifest(text, upstream.url || target.href, payload.channel_id, allowedHttpOrigin);
     return new Response(rewritten, { status: 200, headers: headersFor(origin, { "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8" }) });
   }
   const contentType = upstream.headers.get("content-type") || "application/octet-stream";

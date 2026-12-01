@@ -112,13 +112,15 @@ async function assertPublicDns(url: URL): Promise<void> {
   if (!addresses.length || addresses.some((address) => isPrivateHost(address))) throw new Error("provider DNS address rejected");
 }
 
-function normalizeServerUrl(value: unknown): string {
+function normalizeServerUrl(value: unknown, allowInsecureHttp: boolean): string {
   const text = String(value || "").trim();
-  if (!text || text.length > 512) throw new Response("أدخلي عنوان خادم HTTPS صحيحًا.", { status: 400 });
+  if (!text || text.length > 512) throw new Response("أدخلي عنوان خادم صحيحًا يبدأ بـ HTTPS، أو وافقي صراحةً على تجربة HTTP.", { status: 400 });
   let url: URL;
-  try { url = new URL(text); } catch (_) { throw new Response("أدخلي عنوان خادم HTTPS صحيحًا.", { status: 400 }); }
-  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || isPrivateHost(url.hostname)) {
-    throw new Response("يجب أن يكون عنوان مزود Xtream عامًا ويستخدم HTTPS، دون اسم مستخدم أو كلمة مرور في الرابط.", { status: 400 });
+  try { url = new URL(text); } catch (_) { throw new Response("أدخلي عنوان خادم صحيحًا.", { status: 400 }); }
+  const secure = url.protocol === "https:";
+  const insecureAllowed = url.protocol === "http:" && allowInsecureHttp;
+  if ((!secure && !insecureAllowed) || url.username || url.password || url.search || url.hash || isPrivateHost(url.hostname)) {
+    throw new Response("يجب أن يكون عنوان المزود عامًا ويستخدم HTTPS، أو تفعيل موافقة HTTP غير المشفّر للتجربة.", { status: 400 });
   }
   if (/\/(?:player_api\.php|get\.php|live)\/?$/i.test(url.pathname)) {
     url.pathname = url.pathname.replace(/\/(?:player_api\.php|get\.php|live)\/?$/i, "/");
@@ -151,7 +153,7 @@ function safeStreamId(value: unknown): string {
 }
 
 function credentialsFrom(input: Record<string, unknown>): XtreamCredentials {
-  const server_url = normalizeServerUrl(input.server_url);
+  const server_url = normalizeServerUrl(input.server_url, input.allow_insecure_http === true);
   const username = cleanText(input.username, 120);
   const password = String(input.password == null ? "" : input.password);
   if (!username || !password || username.length > 120 || password.length > 300) {
