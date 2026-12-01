@@ -744,7 +744,9 @@
     var panel = document.getElementById('tvOwnerPanel');
     var toggle = document.getElementById('tvManageToggle');
     if (!panel || !toggle) return;
+    var xtreamManager = panel.querySelector('#tvXtreamManager');
     if (!ownerRole()) {
+      if (xtreamManager) xtreamManager.remove();
       panel.style.display = 'none';
       toggle.style.display = 'none';
       return;
@@ -753,6 +755,7 @@
     toggle.setAttribute('aria-expanded', managerOpen ? 'true' : 'false');
     panel.style.display = managerOpen ? 'block' : 'none';
     panel.innerHTML = managerOpen ? ownerPanelMarkup() : '';
+    if (xtreamManager && managerOpen) panel.appendChild(xtreamManager);
     var loginButton = document.getElementById('tvOwnerLoginBtn');
     if (loginButton) loginButton.addEventListener('click', function () {
       if (!window.HafezOwnerAuth || !window.HafezOwnerAuth.requestPasswordLogin) return notify('خدمة تسجيل دخول المالك غير جاهزة.');
