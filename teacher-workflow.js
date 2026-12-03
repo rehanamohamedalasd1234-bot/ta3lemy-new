@@ -193,38 +193,26 @@
     if (item.branch) details.push(item.branch);
     return details.join(' • ');
   }
-  var HAFEZ_LESSONS = [
-    { id: 'u1-l1', title: 'العلم بين القانون والضمير', content: 'العلم قدرة على الفهم والاختراع وتغيير العالم، لكن قيمته تظهر في طريقة استخدامه. القانون يضع حدودًا تحمي الإنسان، والضمير يجعلنا نسأل عن أثر ما نفعله ومسؤوليته.', question: 'هل تكفي معرفة الحقيقة العلمية أم يجب أن يصاحب العلم ضمير؟', answer: 'لا تكفي المعرفة وحدها؛ فالقانون والضمير يوجهان استخدام العلم ويحميان الإنسان.', options: ['العلم قوة بلا حدود', 'العلم يحتاج إلى قانون وضمير', 'القانون يلغي العلم'], correct: 1 },
-    { id: 'u1-l2', title: 'الخلق جوهر الفضيلة', content: 'تظهر قيمة الأخلاق في السلوك اليومي، فالفضيلة ليست كلامًا نظريًا بل اختيارًا يتكرر في التعامل مع الناس وحفظ الحقوق والالتزام بالأمانة.', question: 'كيف تتحول الأخلاق إلى فضيلة؟', answer: 'تتحول إلى فضيلة عندما تظهر في السلوك والاختيارات اليومية.', options: ['بالحفظ فقط', 'بالممارسة والالتزام', 'بتجاهل الآخرين'], correct: 1 },
-    { id: 'u1-l3', title: 'العلم نور', content: 'يصور النص الشعري العلم نورًا يهدي الإنسان ويكشف له الطريق، ويربط بين طلب المعرفة ورقي الفرد والمجتمع.', question: 'لماذا شُبّه العلم بالنور؟', answer: 'لأنه يكشف الجهل ويهدي الإنسان إلى الفهم والعمل الصحيح.', options: ['لأنه ضوء مادي فقط', 'لأنه يهدي ويكشف الحقيقة', 'لأنه يمنع السؤال'], correct: 1 },
-    { id: 'u2-l1', title: 'التقنية وصناعة الرأي العام', content: 'تؤثر التقنية ووسائل التواصل في تشكيل الرأي العام، لذلك يحتاج المتلقي إلى التحقق من المصدر ومقارنة المعلومات قبل نشرها أو الحكم عليها.', question: 'ما التصرف المسؤول أمام خبر رقمي؟', answer: 'التحقق من المصدر ومقارنة المعلومات قبل المشاركة أو إصدار الحكم.', options: ['نشره فورًا', 'التحقق من مصدره', 'حذفه بلا قراءة'], correct: 1 },
-    { id: 'u2-l2', title: 'بين الذوق والعقل', content: 'يجمع الحكم المتزن بين الذوق الذي يلتقط الجمال والعقل الذي يحلل ويميز، فلا نكتفي بالانطباع السريع ولا نلغي الإحساس.', question: 'ما الذي يحققه الجمع بين الذوق والعقل؟', answer: 'يحقق تذوقًا واعيًا وحكمًا متزنًا.', options: ['انطباعًا عشوائيًا', 'حكمًا متزنًا', 'رفض كل جمال'], correct: 1 },
-    { id: 'u2-l3', title: 'أثر الكلمة وحفظ اللسان', content: 'للكلمة أثر في بناء العلاقات أو إفسادها. يعلّم النص أن اختيار اللفظ مسؤولية، وأن حفظ اللسان يحمي الإنسان من الأذى والندم.', question: 'لماذا نحتاج إلى حفظ اللسان؟', answer: 'لأن الكلمة قد تبني أو تؤذي، وصاحبها مسؤول عن أثرها.', options: ['لأن الكلام غير مهم', 'لأن للكلمة أثرًا ومسؤولية', 'لمنع الحوار دائمًا'], correct: 1 },
-    { id: 'u3-l1', title: 'حقوق الإنسان بين العالمية والخصوصية', content: 'تقوم حقوق الإنسان على كرامة مشتركة، مع مراعاة اختلاف الثقافات والمجتمعات. الحوار والتوازن يساعدان على حماية الحقوق دون إلغاء الخصوصية.', question: 'ما الموقف المتزن من حقوق الإنسان؟', answer: 'حماية الكرامة الإنسانية مع فهم الخصوصيات الثقافية بالحوار.', options: ['إلغاء كل اختلاف', 'التوازن والحوار', 'رفض الحقوق'], correct: 1 },
-    { id: 'u3-l2', title: 'الحرية الفكرية', content: 'الحرية الفكرية حق في التفكير والتعبير، لكنها ترتبط بالمسؤولية واحترام الإنسان وعدم تحويل الاختلاف إلى إساءة أو اعتداء.', question: 'ما الذي يرافق الحرية الفكرية؟', answer: 'المسؤولية واحترام حقوق الآخرين.', options: ['الفوضى', 'المسؤولية والاحترام', 'منع التفكير'], correct: 1 },
-    { id: 'u3-l3', title: 'يا أخي الإنسان', content: 'يركز النص الشعري على الأخوة الإنسانية والتعاطف ورفض التمييز، ويدعو إلى رؤية الإنسان في الآخر قبل اختلاف اللغة أو المكان أو اللون.', question: 'ما الرسالة الإنسانية الأبرز؟', answer: 'احترام الإنسان والتعاون معه بعيدًا عن التمييز.', options: ['العزلة', 'الأخوة الإنسانية', 'التعصب'], correct: 1 }
-  ];
+  // البيانات الكاملة المعالجة من ملف البكالوريا؛ تبقى البيانات في ملف مستقل لتسهيل المراجعة والتحديث.
+  var HAFEZ_LESSONS = (window.HAFEZ_PROCESSED_LESSONS || []).map(function (lesson) {
+    return Object.assign({}, lesson, {
+      id: String(lesson.lessonKey || lesson.id || '').replace(/^\d+-/, ''),
+      title: String(lesson.title || '').replace(/^الوحدة [^—]+—\s*/, ''),
+      question: lesson.centralQuestion || lesson.question || '',
+      answer: lesson.modelAnswer || lesson.answer || '',
+      content: lesson.coreExplanation || lesson.content || ''
+    });
+  });
   function hafezDemoData(lesson, kind, scope) {
     var labels = { lesson: 'شرح تفاعلي', exercise: 'تدريبات', exam: 'امتحان قصير', video: 'فيديو تفاعلي' };
     var data = { title: lesson.title + ' — ' + labels[kind], type: 'teacher_explanation', teacherContentType: kind, hafezInteractive: true,
       teacherName: 'مستر حافظ', teacherId: 'hafez_demo', teacherPhotoUrl: '', stage: scope.stage || window.currentStage || 'bakkalorya',
       grade: scope.grade || window.currentGrade || 'الثاني', subject: scope.subject || window.currentSubject || 'اللغة العربية', subjectLabel: scope.subject || window.currentSubject || 'اللغة العربية',
-      term: Number(scope.term || (lesson.id.indexOf('u2-') === 0 ? 1 : 1)), created_at: '9999-01-01T00:00:00.000Z', content: lesson.content,
-      question: lesson.question, answer: lesson.answer, video_search: 'فيديو تفاعلي مقترح: موقف قصير من الدرس يتوقف عند سؤال، ثم يختار الطالب التصرف أو الفكرة الأقرب إلى المعنى.' };
-    data.practiceQuestions = [
-      { type: 'mcq', prompt: lesson.question, options: lesson.options, correct: lesson.correct, explanation: lesson.answer },
-      { type: 'tf', prompt: 'الفكرة الواردة في درس «' + lesson.title + '» لا تحتاج إلى تطبيق عملي.', options: ['صح', 'خطأ'], correct: 1, explanation: 'الدرس يتحول إلى قيمة عندما يظهر في الفهم والسلوك والتطبيق.' },
-      { type: 'mcq', prompt: 'أي اختيار يعبّر عن الفهم الأعمق للدرس؟', options: [lesson.options[lesson.correct], 'الحفظ دون فهم', 'إصدار حكم سريع دون دليل'], correct: 0, explanation: 'الفهم الأعمق يربط الفكرة بالموقف والدليل والأثر.' },
-      { type: 'tf', prompt: 'يمكن للطالب أن يربط فكرة الدرس بموقف من حياته اليومية.', options: ['صح', 'خطأ'], correct: 0, explanation: 'التطبيق على موقف حقيقي يثبت الفهم ويجعل التعلم وظيفيًا.' }
-    ];
-    data.examQuestions = [
-      { type: 'mcq', prompt: lesson.question, options: lesson.options, correct: lesson.correct, explanation: lesson.answer },
-      { type: 'tf', prompt: 'الفكرة الأساسية في الدرس قابلة للمناقشة والتحليل وليست للحفظ فقط.', options: ['صح', 'خطأ'], correct: 0, explanation: 'أسئلة البكالوريا تقيس الفهم والتحليل والتطبيق.' },
-      { type: 'mcq', prompt: 'ما أفضل طريقة للإجابة عن سؤال تحليلي في هذا الدرس؟', options: ['ذكر الفكرة مع تعليل ومثال', 'كتابة كلمة واحدة', 'نسخ العنوان فقط'], correct: 0, explanation: 'الإجابة القوية تجمع الفكرة والتعليل والدليل أو المثال.' },
-      { type: 'text', prompt: 'اكتب في سطرين تطبيقًا من حياتك يوضح فكرة الدرس.', correct: null, explanation: 'تُقبل الإجابة إذا ربطت بين فكرة الدرس وموقف واضح.' }
-    ];
+      term: Number(scope.term || 1), created_at: '9999-01-01T00:00:00.000Z', content: lesson.content,
+      question: lesson.question, answer: lesson.answer, practiceQuestions: lesson.practiceQuestions || [], examQuestions: lesson.examQuestions || [],
+      videoPlan: lesson.videoPlan || '', video_search: 'فيديو تفاعلي مقترح من خطة الدرس: ' + (lesson.videoPlan || 'موقف قصير يتوقف عند سؤال تفاعلي.') };
     if (kind === 'exercise' || kind === 'exam') data.interactiveQuestions = data.practiceQuestions;
-    if (kind === 'video') data.content = lesson.content + '\n\n🎥 شاهد الموقف المقترح ثم أجب: ما القرار أو الفكرة الأكثر مسؤولية؟';
+    if (kind === 'video') data.content = lesson.content + '\n\n🎥 شاهد خطة الفيديو التفاعلي ثم أجب: ما الفكرة الأكثر مسؤولية؟';
     return data;
   }
   function builtInHafezDemoDocs(filter) {
