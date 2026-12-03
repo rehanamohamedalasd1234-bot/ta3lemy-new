@@ -3,6 +3,7 @@
   'use strict';
   var KEY = 'ta3lemy_offline_auth_v1';
   var LEGACY_PASSWORD_KEY = 'hafez_remembered_student_login_v1';
+  var FAST_ITERATIONS = 60000;
 
   function notify(text) { if (typeof window.showToast === 'function') window.showToast(text); else console.log(text); }
   function normalize(value) { return String(value || '').trim().toLowerCase(); }
@@ -11,11 +12,11 @@
   function readRecords() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
   function saveRecords(a) { localStorage.setItem(KEY, JSON.stringify(a)); }
   function accountData(u, role) { return { uid: String(u.uid), name: String(u.name || u.email || 'مستخدم'), displayName: String(u.displayName || u.name || u.email || 'مستخدم'), email: String(u.email || ''), role: role, points: Number(u.points || 0), photo_url: String(u.photo_url || u.photoURL || '') }; }
-  async function verifier(role, username, password, ownerCode, salt) {
+  async function verifier(role, username, password, ownerCode, salt, iterations) {
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) throw new Error('هذا المتصفح لا يدعم تسجيل الدخول دون اتصال.');
     var material = role + '\u0000' + normalize(username) + '\u0000' + String(password || '') + '\u0000' + String(ownerCode || '');
     var key = await crypto.subtle.importKey('raw', new TextEncoder().encode(material), 'PBKDF2', false, ['deriveBits']);
-    var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 120000, hash: 'SHA-256' }, key, 256);
+    var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: Number(iterations) || 120000, hash: 'SHA-256' }, key, 256);
     return hex(bits);
   }
   function getInputs() {
@@ -26,7 +27,7 @@
     var current = window.currentUser;
     if (!current || !current.uid || String(window.currentRole || '') !== form.role) return;
     var salt = randomSalt();
-    var record = { role: form.role, username: normalize(form.username), salt: salt, verifier: await verifier(form.role, form.username, form.password, form.ownerCode, salt), account: accountData(current, form.role), savedAt: Date.now() };
+    var record = { role: form.role, username: normalize(form.username), salt: salt, iterations: FAST_ITERATIONS, verifier: await verifier(form.role, form.username, form.password, form.ownerCode, salt, FAST_ITERATIONS), account: accountData(current, form.role), savedAt: Date.now() };
     var all = readRecords().filter(function (r) { return !(r.role === record.role && r.username === record.username); });
     all.push(record);
     saveRecords(all.slice(-8));
@@ -36,7 +37,7 @@
     var record = readRecords().find(function (r) { return r.role === form.role && r.username === normalize(form.username); });
     if (!record) return notify('هذا الحساب لم يُجهّز للعمل دون إنترنت على هذا الجهاز. سجّلي الدخول به مرة واحدة أثناء الاتصال أولًا.');
     try {
-      var check = await verifier(form.role, form.username, form.password, form.ownerCode, record.salt);
+      var check = await verifier(form.role, form.username, form.password, form.ownerCode, record.salt, record.iterations);
       if (check !== record.verifier) return notify('بيانات الدخول غير مطابقة للحساب المحفوظ على هذا الجهاز.');
       window.currentUser = Object.assign({}, record.account);
       window.currentRole = record.role;
@@ -49,6 +50,17 @@
   function clearOfflineBanner() {
     var badge = document.getElementById('offlineModeBanner');
     if (badge) badge.remove();
+  }
+  async function isNetworkReachableQuick() {
+    if (!navigator.onLine) return false;
+    if (!window.fetch) return true;
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 1200) : null;
+    try {
+      await fetch('https://www.gstatic.com/generate_204?ta3lemy=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: controller && controller.signal });
+      return true;
+    } catch (_) { return false; }
+    finally { if (timer) clearTimeout(timer); }
   }
   function hideCloudControls() {
     if (document.body) document.body.classList.add('ta3lemy-offline-session');
@@ -101,8 +113,7 @@
     var original = window.login;
     window.login = async function () {
       var form = getInputs();
-      if (form.role === 'owner' && !navigator.onLine) return offlineLogin(form);
-      if (!navigator.onLine) return offlineLogin(form);
+      if (!(await isNetworkReachableQuick())) return offlineLogin(form);
       var beforeUser = window.currentUser;
       try { var result = await original.apply(this, arguments); } catch (error) { console.error(error); }
       var current = window.currentUser;
@@ -118,6 +129,7 @@
   }
   window.saveOfflineLoginCredential = saveOfflineCredential;
   window.loginOfflineLocally = offlineLogin;
+  window.isNetworkReachableQuick = isNetworkReachableQuick;
   // امسحي فورًا أي كلمة مرور قديمة محفوظة كنص واضح، قبل أن تعمل واجهة التذكّر القديمة.
   try { localStorage.removeItem(LEGACY_PASSWORD_KEY); } catch (_) {}
   window.saveRememberedStudentLogin = function () {};

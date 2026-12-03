@@ -259,6 +259,19 @@
       var origLogin = window.login;
       
       window.login = async function(){
+        // بعض الهواتف تعلن وجود Wi‑Fi رغم انقطاع الإنترنت؛ افحص الوصول الحقيقي
+        // قبل استدعاء Firestore حتى لا ينتظر المستخدم مهلة الشبكة الطويلة.
+        if (typeof window.isNetworkReachableQuick === 'function' && !(await window.isNetworkReachableQuick())) {
+          var offlineName = document.getElementById('usernameInput');
+          var offlinePassword = document.getElementById('passwordInput');
+          var offlineCode = document.getElementById('ownerCodeInput');
+          if (typeof window.loginOfflineLocally === 'function') return window.loginOfflineLocally({
+            username: offlineName ? offlineName.value.trim() : '',
+            password: offlinePassword ? offlinePassword.value : '',
+            ownerCode: offlineCode ? offlineCode.value : '',
+            role: String(window.currentRole || 'student')
+          });
+        }
         // المعلم يدخل عبر Firebase عند الاتصال، أو عبر بصمة محلية بعد توثيق سابق على الجهاز.
         if (window.currentRole === 'teacher') {
           if (!navigator.onLine) {
