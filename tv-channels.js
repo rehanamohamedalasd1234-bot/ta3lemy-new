@@ -15,6 +15,8 @@
     sports: 'رياضة',
     rotana: 'باقة روتانا',
     news: 'أخبار',
+    aljazeera: 'باقة الجزيرة',
+    nile: 'باقة النيل',
     education: 'تعليم',
     heritage: 'تراث وترفيه',
     custom: 'محطاتي الخاصة'
@@ -162,18 +164,78 @@
     {
       id: 'aljazeera-mubasher-official-live',
       name: 'الجزيرة مباشر — البث الرسمي',
-      category: 'news',
+      category: 'aljazeera',
       behavior: 'hls',
       watch_url: 'https://live-hls-apps-ajm-v3-fa.getaj.net/AJM/index.m3u8',
-      description: 'البث المباشر لقناة الجزيرة مباشر يعمل داخل شاشة المنصة.'
+      official_url: 'https://www.aljazeeramubasher.net/',
+      description: 'قائمة HLS تصل شبكيًا لكنها لا تعلن CORS؛ قد يتعذر تشغيلها داخل التطبيق. عند الفشل افتح المصدر الرسمي.'
     },
     {
       id: 'aljazeera-arabic-live',
       name: 'الجزيرة الإخبارية — بث حي',
-      category: 'news',
+      category: 'aljazeera',
       behavior: 'hls',
       watch_url: 'https://live-hls-apps-aja-v3-fa.getaj.net/AJA/index.m3u8',
-      description: 'البث المباشر لقناة الجزيرة الإخبارية داخل المنصة.'
+      official_url: 'https://www.aljazeera.net/video/live',
+      description: 'قائمة HLS تصل شبكيًا لكنها لا تعلن CORS؛ قد يتعذر تشغيلها داخل التطبيق. عند الفشل افتح المصدر الرسمي.'
+    },
+    {
+      id: 'aljazeera-arabic-youtube-live',
+      name: 'الجزيرة العربية — البث الرسمي على YouTube',
+      category: 'aljazeera',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/watch?v=bNyUyrR0PHo',
+      description: 'بث حي منشور على قناة الجزيرة العربية الرسمية؛ قد يتغير توفر البث أو معرّفه.'
+    },
+    {
+      id: 'aljazeera-english-official-live',
+      name: 'الجزيرة الإنجليزية — بث رسمي',
+      category: 'aljazeera',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/watch?v=gCNeDWCI0vo',
+      description: 'البث الرسمي للجزيرة الإنجليزية عبر مشغل YouTube داخل المنصة.'
+    },
+    {
+      id: 'aljazeera-documentary-official-live',
+      name: 'الجزيرة الوثائقية — البث الرسمي',
+      category: 'aljazeera',
+      behavior: 'official-link',
+      watch_url: 'https://www.aljazeera.net/video/live/%D8%A7%D9%84%D8%AC%D8%B2%D9%8A%D8%B1%D8%A9-%D8%A7%D9%84%D9%88%D8%AB%D8%A7%D8%A6%D9%82%D9%8A%D8%A9',
+      description: 'صفحة البث الرسمية؛ يفتح المصدر خارجيًا لأن موقع الجزيرة يمنع تضمين الصفحة داخل المنصة.'
+    },
+
+    // ═══ صفحات البث الرسمية المتاحة من باقة النيل ═══
+    {
+      id: 'maspero-nile-news-official',
+      name: 'النيل للأخبار',
+      category: 'nile',
+      behavior: 'external',
+      watch_url: 'https://www.maspero.eg/stream/1',
+      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
+    },
+    {
+      id: 'maspero-nile-international-official',
+      name: 'النيل الدولية',
+      category: 'nile',
+      behavior: 'external',
+      watch_url: 'https://www.maspero.eg/stream/5',
+      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
+    },
+    {
+      id: 'maspero-nile-drama-official',
+      name: 'النيل للدراما',
+      category: 'nile',
+      behavior: 'external',
+      watch_url: 'https://www.maspero.eg/stream/19',
+      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
+    },
+    {
+      id: 'maspero-nile-cinema-official',
+      name: 'النيل سينما',
+      category: 'nile',
+      behavior: 'external',
+      watch_url: 'https://www.maspero.eg/stream/20',
+      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
     },
     {
       id: 'alhadath-live',
@@ -460,6 +522,8 @@
       #tvChannelsScreen .tv-channel-card[data-category="sports"]:before{background:linear-gradient(90deg,#d84343,#ffb74d)}
       #tvChannelsScreen .tv-channel-card[data-category="rotana"]:before{background:linear-gradient(90deg,#991b1b,#d97706)}
       #tvChannelsScreen .tv-channel-card[data-category="news"]:before{background:linear-gradient(90deg,#b71c1c,#ef5350)}
+      #tvChannelsScreen .tv-channel-card[data-category="aljazeera"]:before{background:linear-gradient(90deg,#7b1fa2,#f9a825)}
+      #tvChannelsScreen .tv-channel-card[data-category="nile"]:before{background:linear-gradient(90deg,#1565c0,#26a69a)}
       #tvChannelsScreen .tv-channel-card[data-category="education"]:before{background:linear-gradient(90deg,#3949ab,#26a69a)}
       #tvChannelsScreen .tv-channel-card[data-category="heritage"]:before{background:linear-gradient(90deg,#8d6e63,#d4a373)}
       #tvChannelsScreen .tv-channel-card[data-category="custom"]:before{background:linear-gradient(90deg,#00897b,#80cbc4)}
@@ -508,10 +572,10 @@
       </div>
       <div class="content" style="padding:14px;max-width:900px;margin:0 auto;">
         <div style="background:linear-gradient(135deg,#e7f5f2,#f4fbf9);border:1px solid #cce6e1;border-radius:16px;padding:13px 15px;margin-bottom:14px;color:#24524D;font-size:13px;line-height:1.8;">
-          جميع القنوات التلفزيونية والرياضية والتعليمية تعمل مباشرة داخل شاشة التلفزيون بالمنصة دون مغادرتها.
+          يمكن تشغيل بعض القنوات داخل المنصة. إذا لم يسمح المصدر بالتضمين، ستجد رابط الصفحة الرسمية للمشاهدة.
         </div>
         <button id="tvAddChannelCta" type="button" onclick="toggleTvManage()" style="width:100%;border:0;border-radius:14px;padding:13px 15px;margin-bottom:12px;background:linear-gradient(135deg,#00796B,#26A69A);color:#fff;font:inherit;font-weight:800;box-shadow:0 5px 16px rgba(0,121,107,.18);">➕ إضافة قناة إلى محطتي الخاصة</button>
-        <div style="background:#FFF8E1;color:#6D4C41;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.8;">اضغط على شعار أي قناة لتشغيل البث المباشر فورًا داخل شاشة المنصة، ويمكنك التصفية بين القنوات الرياضية والإخبارية والتعليمية.</div>
+        <div style="background:#FFF8E1;color:#6D4C41;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.8;">اضغط على شعار القناة لفتح مشغلها أو صفحة مصدرها الرسمي. أُضيفت باقتا النيل والجزيرة، وقد يختلف تشغيل بعض البث حسب المصدر والجهاز.</div>
         <div id="tvOwnerPanel" style="display:none;"></div>
         <section class="tv-console" aria-label="مشغل التلفزيون">
           <div id="tvLiveStage" class="tv-live-stage"><div class="tv-stage-placeholder">📺<strong>شاشة التلفزيون</strong><span>اختر قناة من الشريط بالأسفل لبدء المشاهدة</span></div></div>
@@ -544,7 +608,7 @@
   }
 
   function categoryIcon(category) {
-    return category === 'sports' ? '🏆' : category === 'rotana' ? '🎬' : category === 'news' ? '📰' : category === 'education' ? '🎓' : '📡';
+    return category === 'sports' ? '🏆' : category === 'rotana' ? '🎬' : category === 'news' || category === 'aljazeera' ? '📰' : category === 'nile' ? '📺' : category === 'education' ? '🎓' : '📡';
   }
 
   function defaultLogo(channel) {
@@ -618,8 +682,11 @@
     if (behavior === 'hls' || behavior === 'video') {
       return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>تشغيل مباشر داخل المنصة</span><span class="tv-card-source">بث حي</span>';
     }
-    if (behavior === 'youtube' || behavior === 'external') {
-      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>مشاهدة داخل المنصة</span><span class="tv-card-source">مشغّل داخلي</span>';
+    if (behavior === 'youtube') {
+      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>مشاهدة عبر YouTube</span><span class="tv-card-source">مشغّل رسمي</span>';
+    }
+    if (behavior === 'external') {
+      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>عرض صفحة المصدر</span><span class="tv-card-source">صفحة رسمية</span>';
     }
     return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>تشغيل القناة</span><span class="tv-card-source">مشغّل داخلي</span>';
   }
@@ -894,10 +961,6 @@
     return window.__ta3lemyHlsLoading;
   }
 
-  function toProxyUrl(url) {
-    return '/api/hls-proxy?url=' + encodeURIComponent(url);
-  }
-
   function playInTvStage(channel) {
     var stage = document.getElementById('tvLiveStage');
     var title = document.getElementById('tvNowTitle');
@@ -951,7 +1014,7 @@
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
       frame.allowFullscreen = true;
       stage.appendChild(frame);
-      if (status) status.textContent = 'يعمل داخل المنصة';
+      if (status) status.textContent = 'مشغل YouTube مفتوح داخل المنصة؛ تحقق من توفر البث.';
       return;
     }
 
@@ -962,8 +1025,18 @@
       externalFrame.allow = 'autoplay; fullscreen; picture-in-picture';
       externalFrame.referrerPolicy = 'strict-origin-when-cross-origin';
       externalFrame.style.cssText = 'width:100%;height:100%;border:0;background:#000;';
+      externalFrame.onload = function () {
+        if (status) status.textContent = 'صفحة المصدر مفتوحة داخل المنصة؛ تحقق من ظهور البث.';
+      };
       stage.appendChild(externalFrame);
-      if (status) status.textContent = 'يعمل داخل المنصة';
+      var officialPageLink = document.createElement('a');
+      officialPageLink.className = 'tv-source-link';
+      officialPageLink.href = url;
+      officialPageLink.target = '_blank';
+      officialPageLink.rel = 'noopener noreferrer';
+      officialPageLink.textContent = 'فتح صفحة القناة الرسمية إذا لم يظهر البث';
+      stage.parentNode.insertBefore(officialPageLink, stage.nextSibling);
+      if (status) status.textContent = 'جاري تحميل صفحة المصدر الرسمية داخل المنصة…';
       return;
     }
 
@@ -1021,24 +1094,41 @@
     var extraUrl = safeHttps(channel && channel.fallback_url);
     if (extraUrl && extraUrl !== url) candidateUrls.push(extraUrl);
 
-    var attemptQueue = [];
-    candidateUrls.forEach(function (u) {
-      attemptQueue.push({ src: u, isProxy: false });
-      attemptQueue.push({ src: toProxyUrl(u), isProxy: true });
-    });
+    var attemptQueue = candidateUrls.map(function (u) { return { src: u }; });
     var attemptIdx = 0;
+
+    function showOfficialPageFallback() {
+      var officialUrl = safeHttps(channel && channel.official_url);
+      stage.innerHTML = '';
+      var box = document.createElement('div');
+      box.className = 'tv-stage-placeholder';
+      var heading = document.createElement('strong');
+      heading.textContent = officialUrl ? 'تعذر تشغيل البث داخل المنصة' : 'البث متوقف مؤقتًا';
+      var note = document.createElement('span');
+      note.textContent = officialUrl ? 'المصدر لا يسمح بالتشغيل هنا؛ استخدم الصفحة الرسمية.' : 'جرّب قناة أخرى من القائمة بالأسفل.';
+      box.appendChild(heading);
+      box.appendChild(note);
+      if (officialUrl) {
+        var source = document.createElement('a');
+        source.className = 'tv-source-link';
+        source.href = officialUrl;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        source.textContent = 'فتح البث من المصدر الرسمي';
+        box.appendChild(source);
+      }
+      stage.appendChild(box);
+      if (status) status.textContent = officialUrl ? 'تعذر التشغيل الداخلي؛ يتوفر رابط المصدر الرسمي' : 'البث متوقف مؤقتًا من المصدر';
+    }
 
     function tryNextSource() {
       attemptIdx += 1;
       if (attemptIdx < attemptQueue.length) {
         var nextAttempt = attemptQueue[attemptIdx];
-        if (status) {
-          status.textContent = nextAttempt.isProxy ? 'جاري التحويل عبر خادم البث الداخلي…' : 'جاري التحويل للمصدر البديل…';
-        }
+        if (status) status.textContent = 'جاري تجربة المصدر البديل…';
         attachHls(nextAttempt.src);
       } else {
-        if (status) status.textContent = 'البث متوقف مؤقتًا من المصدر';
-        stage.innerHTML = '<div class="tv-stage-placeholder">⚠️<strong>البث متوقف مؤقتًا</strong><span>جرّب قناة أخرى من القائمة بالأسفل.</span></div>';
+        showOfficialPageFallback();
       }
     }
 
@@ -1069,15 +1159,7 @@
             tryNextSource();
           }
         });
-      }).catch(function () {
-        if (sourceUrl.indexOf('/api/hls-proxy') === -1) {
-          attemptIdx += 1;
-          video.src = toProxyUrl(candidateUrls[0]);
-          startPlayback();
-        } else {
-          tryNextSource();
-        }
-      });
+      }).catch(function () { tryNextSource(); });
     }
 
     video.addEventListener('error', function () {
