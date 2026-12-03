@@ -786,6 +786,7 @@
         .order('updated_at', { ascending: false })
         .limit(500);
       if (!reqRes.error && reqRes.data) {
+        notifyNewFriendRequests(reqRes.data, uid);
         var rels = buildRelationshipMap(reqRes.data, uid);
         var acceptedIds = Object.keys(rels).filter(function (id) { return rels[id] && rels[id].status === 'accepted'; });
         var pendingIncoming = reqRes.data.filter(function (r) { return r.status === 'pending' && r.recipient_id === uid; });
@@ -814,6 +815,24 @@
       }
       updateTabLabels();
     } catch (_) {}
+  }
+
+  function notifyNewFriendRequests(rows, uid) {
+    var incoming = (rows || []).filter(function (row) {
+      return row && row.status === 'pending' && row.recipient_id === uid;
+    });
+    var key = 'hafez_friend_request_notice_' + String(uid);
+    var seen = [];
+    try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+    var fresh = incoming.filter(function (row) { return seen.indexOf(row.id) < 0; });
+    try { localStorage.setItem(key, JSON.stringify(incoming.map(function (row) { return row.id; }).slice(-100))); } catch (_) {}
+    if (fresh.length) {
+      toast('📩 لديك ' + fresh.length + ' طلب صداقة جديد. افتح تبويب «الطلبات» للمراجعة.');
+      if (window.HafezCallAlerts && window.HafezCallAlerts.playMessageChime) {
+        window.HafezCallAlerts.playMessageChime(currentAccountKey());
+      }
+    }
   }
 
   function makeHomeShell() {
@@ -1351,15 +1370,20 @@
   }
 
   async function requestBetween(userA, userB) {
-    var first = await client.from('chat_friend_requests').select('id,sender_id,recipient_id,status')
-      .eq('sender_id', userA).eq('recipient_id', userB).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    var first = await client.from('chat_friend_requests').select('id,sender_id,recipient_id,status,created_at,updated_at')
+      .eq('sender_id', userA).eq('recipient_id', userB).order('updated_at', { ascending: false }).limit(100);
     if (first.error) throw first.error;
-    var second = await client.from('chat_friend_requests').select('id,sender_id,recipient_id,status')
-      .eq('sender_id', userB).eq('recipient_id', userA).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    var second = await client.from('chat_friend_requests').select('id,sender_id,recipient_id,status,created_at,updated_at')
+      .eq('sender_id', userB).eq('recipient_id', userA).order('updated_at', { ascending: false }).limit(100);
     if (second.error) throw second.error;
-    if (first.data && first.data.status === 'accepted') return first.data;
-    if (second.data && second.data.status === 'accepted') return second.data;
-    return first.data || second.data || null;
+    var rows = (first.data || []).concat(second.data || []);
+    var priority = { accepted: 3, pending: 2, rejected: 1 };
+    rows.sort(function (a, b) {
+      var score = (priority[b.status] || 0) - (priority[a.status] || 0);
+      if (score) return score;
+      return (Date.parse(b.updated_at || b.created_at || '') || 0) - (Date.parse(a.updated_at || a.created_at || '') || 0);
+    });
+    return rows[0] || null;
   }
 
   async function sendFriendRequest(profile) {
