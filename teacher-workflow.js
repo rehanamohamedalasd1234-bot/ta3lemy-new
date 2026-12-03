@@ -203,6 +203,16 @@
       content: lesson.coreExplanation || lesson.content || ''
     });
   });
+  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).map(function (item) {
+    return Object.assign({}, item, {
+      id: String(item.id || ''),
+      title: String(item.title || ''),
+      question: item.centralQuestion || item.question || '',
+      answer: item.modelAnswer || item.answer || '',
+      content: item.content || '',
+      examQuestions: Array.isArray(item.examQuestions) && item.examQuestions.length ? item.examQuestions : (Array.isArray(item.practiceQuestions) ? item.practiceQuestions : [])
+    });
+  });
   function hafezDemoData(lesson, kind, scope) {
     var labels = { lesson: 'شرح تفاعلي', exercise: 'تدريبات', exam: 'امتحان قصير', video: 'فيديو تفاعلي' };
     var data = { title: lesson.title + ' — ' + labels[kind], type: 'teacher_explanation', teacherContentType: kind, hafezInteractive: true,
@@ -218,13 +228,20 @@
   function builtInHafezDemoDocs(filter) {
     var scope = filter || {}, docs = [];
     HAFEZ_LESSONS.forEach(function (lesson) { ['lesson', 'exercise', 'exam', 'video'].forEach(function (kind) { docs.push({ id: 'hafez-demo-' + lesson.id + '-' + kind, data: function () { return hafezDemoData(lesson, kind, scope); } }); }); });
+    HAFEZ_PREP_DECEMBER.forEach(function (item) {
+      docs.push({ id: 'hafez-prep-december-' + item.id, data: function () { return item; } });
+    });
     return docs;
   }
   window.getHafezDemoLesson = function (id) {
     var match = String(id || '').match(/^hafez-demo-(u[1-3]-l[1-3])-(lesson|exercise|exam|video)$/);
-    if (!match) return null;
-    var lesson = HAFEZ_LESSONS.find(function (item) { return item.id === match[1]; });
-    return lesson ? hafezDemoData(lesson, match[2], {}) : null;
+    if (match) {
+      var lesson = HAFEZ_LESSONS.find(function (item) { return item.id === match[1]; });
+      return lesson ? hafezDemoData(lesson, match[2], {}) : null;
+    }
+    var prepMatch = String(id || '').match(/^hafez-prep-december-(.+)$/);
+    if (prepMatch) return HAFEZ_PREP_DECEMBER.find(function (item) { return item.id === prepMatch[1]; }) || null;
+    return null;
   };
   function teacherTermName(term) { return Number(term) === 2 ? 'الترم الثاني' : 'الترم الأول'; }
   function applyTeacherDirectoryFilter(docs) {
