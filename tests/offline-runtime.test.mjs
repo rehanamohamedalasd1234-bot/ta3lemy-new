@@ -211,3 +211,34 @@ test('teachers can review answers only for their lessons and save grades and fee
   assert.match(workflow, /id=\"teacherAnswersSection\"/);
   assert.match(workflow, /openTeacherAnswersPanel/);
 });
+
+
+test('teacher answer dashboard offers filters, KPIs, navigation, annotation notes, templates, CSV, drafts and notices', async () => {
+  const dashboard = await read('teacher-answer-dashboard.js');
+  const html = await read('index.html');
+  const worker = await read('service-worker.js');
+  assert.match(dashboard, /data-filter=\"subject\"/);
+  assert.match(dashboard, /data-filter=\"status\"/);
+  assert.match(dashboard, /avgDuration/);
+  assert.match(dashboard, /data-nav=\"next\"/);
+  assert.match(dashboard, /data-note-stage/);
+  assert.match(dashboard, /teacherAnnotations/);
+  assert.match(dashboard, /TEMPLATES =/);
+  assert.match(dashboard, /data-export/);
+  assert.match(dashboard, /localStorage\.setItem/);
+  assert.match(dashboard, /evaluationNoticeRead: false/);
+  assert.match(dashboard, /loadStudentNotices/);
+  assert.match(dashboard, /lessonSummaryMarkup/);
+  assert.match(html, /id=\"studentEvaluationNotifications\"/);
+  assert.match(html, /TeacherAnswerDashboard\.loadStudentNotices\(\)/);
+  assert.match(worker, /'\.\/teacher-answer-dashboard\.js'/);
+
+  const window = { currentRole: '', currentUser: null, CSS: null };
+  vm.runInNewContext(dashboard, { window, console: { warn() {}, error() {}, log() {} } });
+  const api = window.TeacherAnswerDashboard;
+  assert.equal(typeof api.load, 'function');
+  assert.equal(typeof api.save, 'function');
+  assert.equal(api.safeCsvCell('=SUM(1,2)'), "\"'=SUM(1,2)\"");
+  assert.equal(api.safeCsvCell('a,"b"'), "\"a,\"\"b\"\"\"");
+  assert.ok(Number.isFinite(api.dateMillis('2026-12-03T00:00:00Z')));
+});

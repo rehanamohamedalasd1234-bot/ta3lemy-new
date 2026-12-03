@@ -1399,6 +1399,15 @@
     if (liveRefreshTimer) clearInterval(liveRefreshTimer);
     liveRefreshTimer = setInterval(function () { repairUploadScreen(); window.ensureTeacherDirectoryEntry(); window.ensureTeacherEntry(); ensureOwnerEntries(); }, 1200);
   }
+  if (window.TeacherAnswerDashboard) {
+    window.loadTeacherStudentAnswers = function () { return window.TeacherAnswerDashboard.load(); };
+    window.saveTeacherAnswerReview = function (answerId) { return window.TeacherAnswerDashboard.save(answerId); };
+    window.openTeacherAnswersPanel = function () {
+      var section = document.getElementById('teacherAnswersSection');
+      if (section && section.scrollIntoView) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return window.TeacherAnswerDashboard.load();
+    };
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
   else initialize();
   window.addEventListener('load', initialize);
