@@ -60,8 +60,10 @@
   function showOfficialFallback(station) {
     var page = station && station.officialUrl;
     if (page) {
-      setStatus('❌ تعذر البث الصوتي. افتح الصفحة الرسمية للمحطة.');
-      toast('❌ تعذر البث الصوتي؛ يمكنك فتح الصفحة الرسمية للمحطة.');
+      setPlayerTitle(station.name || 'البث الرسمي');
+      var hasDirectStream = !!(station && ((Array.isArray(station.urls) && station.urls.length) || station.url));
+      setStatus(hasDirectStream ? '❌ تعذر البث داخل المنصة. افتح صفحة المحطة الرسمية.' : 'ℹ️ افتح صفحة المحطة الرسمية للاستماع إلى البث المباشر.');
+      toast(hasDirectStream ? '❌ تعذر البث داخل المنصة؛ افتح الصفحة الرسمية للمحطة.' : 'ℹ️ اضغط رابط الصفحة الرسمية للاستماع إلى المحطة.');
       var player = document.getElementById('radioPlayer');
       if (player && !player.querySelector('.radio-official-link')) {
         var link = document.createElement('a');
@@ -69,7 +71,7 @@
         link.href = page;
         link.target = '_blank';
         link.rel = 'noopener';
-        link.textContent = 'فتح الصفحة الرسمية للمحطة';
+        link.textContent = hasDirectStream ? 'فتح الصفحة الرسمية للمحطة' : 'الاستماع من صفحة المحطة الرسمية';
         link.style.cssText = 'display:block;color:#fff;text-decoration:underline;margin:10px auto;';
         player.appendChild(link);
       }
@@ -147,7 +149,14 @@
 
   function startPlayback(title, urls, officialUrl, onAllFailed) {
     urls = Array.isArray(urls) ? urls.filter(Boolean) : [urls];
-    if (!urls.length) { if (onAllFailed) onAllFailed(); else showOfficialFallback({ officialUrl: officialUrl }); return; }
+    if (!urls.length) {
+      playbackToken += 1;
+      window.clearTimeout(retryTimer);
+      activeUrl = '';
+      if (audioElement) { audioElement.pause(); audioElement.removeAttribute('src'); audioElement.load(); }
+      if (onAllFailed) onAllFailed(); else showOfficialFallback({ officialUrl: officialUrl });
+      return;
+    }
     var token = ++playbackToken;
     setPlayerTitle(title);
     tryUrls(title, urls, officialUrl, 0, token, onAllFailed || function () { showOfficialFallback({ officialUrl: officialUrl }); });
@@ -193,8 +202,7 @@
     var station = typeof radioStations !== 'undefined' ? radioStations[index] : null;
     if (!station) return;
     if (!navigator.onLine) { toast('📴 البث المباشر يحتاج إلى اتصال بالإنترنت.'); return; }
-    // محطتا مصر والبرنامج العام تعملان عبر المشغل الرسمي المضمّن، وليستا روابط MP3.
-    // فتح المشغل مباشرة يمنع مرور الضغط عبر محاولة صوت فارغة في النسخ القديمة.
+    // لا نضمّن مشغلات Dailymotion لمحطات ماسبيرو لأنها ترفض التشغيل داخل نطاق المنصة؛ نستخدم الصفحة الرسمية كبديل.
     if (station.embedUrl) {
       playbackToken += 1;
       window.clearTimeout(retryTimer);
