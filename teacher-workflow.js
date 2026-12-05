@@ -203,7 +203,7 @@
       content: lesson.coreExplanation || lesson.content || ''
     });
   });
-  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).concat(window.HAFEZ_PREP_DECEMBER_ENGLISH || []).map(function (item) {
+  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).concat(window.HAFEZ_PREP_DECEMBER_ENGLISH || [], window.HAFEZ_PREP_SOCIAL_STUDIES || [], window.HAFEZ_ENGLISH_UNIFIED_EXAM || []).map(function (item) {
     return Object.assign({}, item, {
       id: String(item.id || ''),
       title: String(item.title || ''),
@@ -250,7 +250,7 @@
     return docs.filter(function (doc) {
       var item = doc.data() || {};
       if (filter.stage && item.stage !== filter.stage) return false;
-      if (filter.grade && item.grade !== filter.grade) return false;
+      if (filter.grade && item.grade !== filter.grade && item.grade !== 'جميع الصفوف الإعدادية') return false;
       if (filter.subject && item.subject !== filter.subject) return false;
       if (filter.term !== null && filter.term !== undefined && Number(item.term || 1) !== Number(filter.term)) return false;
       if (filter.branch && item.branch !== filter.branch) return false;
