@@ -16,6 +16,36 @@
     }
     return 0;
   }
+  function roleName(value, fallback) {
+    var role = String(value || fallback || 'student').trim().toLowerCase();
+    if (role === 'teacher' || role === 'معلم' || role === 'مدرس') return 'teacher';
+    if (role === 'parent' || role === 'ولي أمر' || role === 'ولي_أمر') return 'parent';
+    if (role === 'owner' || role === 'مالك') return 'owner';
+    if (role === 'student' || role === 'طالب') return 'student';
+    return 'other';
+  }
+  function accountKey(doc, data, source) {
+    data = data || {};
+    var uid = String(data.uid || doc.id || '').trim();
+    if (uid) return 'uid:' + uid;
+    var name = String(data.name || data.username || data.email || '').trim().toLowerCase();
+    return (name ? 'name:' + name : source + ':' + doc.id);
+  }
+  function mergeAccounts(userSnapshot, teacherSnapshot) {
+    var accounts = {};
+    function add(snapshot, source) {
+      (snapshot && snapshot.docs || []).forEach(function (doc) {
+        var data = doc.data() || {};
+        var key = accountKey(doc, data, source);
+        var account = Object.assign({}, data, { _id: doc.id, _source: source });
+        if (source === 'teacher_accounts') account.role = 'teacher';
+        if (!accounts[key] || source === 'teacher_accounts') accounts[key] = account;
+      });
+    }
+    add(userSnapshot, 'users');
+    add(teacherSnapshot, 'teacher_accounts');
+    return Object.keys(accounts).map(function (key) { return accounts[key]; });
+  }
   function card(icon, value, label, color) {
     return '<div style="background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border-top:4px solid ' + color + '"><div style="font-size:26px">' + icon + '</div><div style="font-size:25px;font-weight:800;color:' + color + ';margin:4px 0">' + number(value) + '</div><div style="font-size:12px;color:#68756d">' + label + '</div></div>';
   }
@@ -62,16 +92,17 @@
     try {
       var result = await Promise.all([
         store.collection('users').get(),
+        store.collection('teacher_accounts').get().catch(function () { return { docs: [], size: 0 }; }),
         store.collection('lessons').get(),
         store.collection('teacher_uploads').get().catch(function () { return { docs: [], size: 0 }; }),
         store.collection('broadcasts').get().catch(function () { return { docs: [], size: 0 }; })
       ]);
-      var users = result[0].docs.map(function (doc) { return doc.data() || {}; });
+      var users = mergeAccounts(result[0], result[1]);
       var now = Date.now();
       var day = 24 * 60 * 60 * 1000;
       var students = 0, teachers = 0, parents = 0, owners = 0, other = 0, active7 = 0, newToday = 0;
       users.forEach(function (user) {
-        var role = String(user.role || 'student').toLowerCase();
+        var role = roleName(user.role, user._source === 'teacher_accounts' ? 'teacher' : 'student');
         if (role === 'teacher') teachers += 1;
         else if (role === 'parent') parents += 1;
         else if (role === 'owner') owners += 1;
@@ -82,16 +113,16 @@
         if (lastLogin && now - lastLogin <= 7 * day) active7 += 1;
         if (created && new Date(created).toDateString() === new Date(now).toDateString()) newToday += 1;
       });
-      var uploadDocs = result[2].docs || [];
+      var uploadDocs = result[3].docs || [];
       var pending = 0, approved = 0;
       uploadDocs.forEach(function (doc) { var status = (doc.data() || {}).status; if (status === 'pending') pending += 1; if (status === 'approved') approved += 1; });
       var live = 0;
-      (result[3].docs || []).forEach(function (doc) { if ((doc.data() || {}).status === 'live') live += 1; });
+      (result[4].docs || []).forEach(function (doc) { if ((doc.data() || {}).status === 'live') live += 1; });
       var updated = new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
       content.innerHTML = '<div style="background:linear-gradient(135deg,#1565C0,#1976D2);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px;line-height:1.8"><div style="font-size:20px;font-weight:800">لوحة متابعة نمو المنصة</div><div style="font-size:12px;opacity:.9">حسابات مسجلة وليست عدد الزوار المجهولين • آخر تحديث: ' + esc(updated) + '</div></div>' +
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px">' +
         card('👥', users.length, 'إجمالي الحسابات المسجلة', '#1565C0') + card('🟢', active7, 'نشط خلال آخر 7 أيام', '#2E7D32') +
-        card('🆕', newToday, 'حسابات جديدة اليوم', '#EF6C00') + card('📚', result[1].size || 0, 'الدروس المنشورة', '#6A1B9A') + '</div>' +
+        card('🆕', newToday, 'حسابات جديدة اليوم', '#EF6C00') + card('📚', result[2].size || 0, 'الدروس المنشورة', '#6A1B9A') + '</div>' +
         '<section style="background:#fff;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)"><h3 style="margin:0 0 12px;color:#263238">توزيع المستخدمين</h3><div style="display:grid;gap:9px;font-size:14px;line-height:1.7">' +
         '<div>🎓 الطلاب <b style="float:left;color:#1565C0">' + number(students) + '</b></div><div>👨‍🏫 المعلمون <b style="float:left;color:#2E7D32">' + number(teachers) + '</b></div><div>👪 أولياء الأمور <b style="float:left;color:#EF6C00">' + number(parents) + '</b></div><div>👑 المالك <b style="float:left;color:#8E24AA">' + number(owners) + '</b></div>' + (other ? '<div>👤 أدوار أخرى <b style="float:left;color:#607D8B">' + number(other) + '</b></div>' : '') + '</div></section>' +
         '<section style="background:#fff;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)"><h3 style="margin:0 0 12px;color:#263238">مؤشرات المحتوى والتفاعل</h3><div style="display:grid;gap:9px;font-size:14px;line-height:1.7"><div>📤 أعمال المعلمين المرفوعة <b style="float:left">' + number(uploadDocs.length) + '</b></div><div>⏳ قيد المراجعة <b style="float:left;color:#EF6C00">' + number(pending) + '</b></div><div>✅ أعمال معتمدة <b style="float:left;color:#2E7D32">' + number(approved) + '</b></div><div>🔴 غرف بث مباشرة الآن <b style="float:left;color:#C62828">' + number(live) + '</b></div></div></section>' +
