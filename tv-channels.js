@@ -340,8 +340,16 @@
       name: 'NASA الرسمي — علوم وفضاء',
       category: 'education',
       behavior: 'youtube',
-      watch_url: 'https://www.youtube.com/channel/UC9SM7V7J1pAhPabOUST01fw',
-      description: 'بث رسمي من NASA للعلوم والفضاء داخل المنصة.'
+      watch_url: 'https://www.youtube.com/channel/UCLA_DiR1FfKNvjuUpBHmylQ/live',
+      description: 'بث NASA الرسمي للعلوم والفضاء داخل مشغل المنصة؛ يتوفر حسب جدول البث.'
+    },
+    {
+      id: 'aljazeera-english-official-live',
+      name: 'الجزيرة الإنجليزية — أخبار مباشرة',
+      category: 'news',
+      behavior: 'youtube',
+      watch_url: 'https://www.youtube.com/watch?v=gCNeDWCI0vo',
+      description: 'البث المباشر الرسمي من قناة الجزيرة الإنجليزية داخل المنصة.'
     },
     {
       id: 'natgeo-kids-official-live',
