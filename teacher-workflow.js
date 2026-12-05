@@ -203,7 +203,7 @@
       content: lesson.coreExplanation || lesson.content || ''
     });
   });
-  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).map(function (item) {
+  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).concat(window.HAFEZ_PREP_DECEMBER_ENGLISH || []).map(function (item) {
     return Object.assign({}, item, {
       id: String(item.id || ''),
       title: String(item.title || ''),
