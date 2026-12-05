@@ -203,7 +203,7 @@
       content: lesson.coreExplanation || lesson.content || ''
     });
   });
-  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).concat(window.HAFEZ_PREP_DECEMBER_ENGLISH || [], window.HAFEZ_PREP_SOCIAL_STUDIES || [], window.HAFEZ_ENGLISH_UNIFIED_EXAM || []).map(function (item) {
+  var HAFEZ_PREP_DECEMBER = (window.HAFEZ_PREP_DECEMBER_ARABIC || []).concat(window.HAFEZ_PREP_DECEMBER_ENGLISH || [], window.HAFEZ_PREP_SOCIAL_STUDIES || [], window.HAFEZ_ENGLISH_UNIFIED_EXAM || [], window.HAFEZ_PRIMARY_SOCIAL_STUDIES || []).map(function (item) {
     return Object.assign({}, item, {
       id: String(item.id || ''),
       title: String(item.title || ''),
