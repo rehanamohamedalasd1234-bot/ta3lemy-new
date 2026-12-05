@@ -1,4 +1,4 @@
-/* Live TV directory. Restricted broadcasters open their official destinations; only permitted streams use the in-app player. */
+/* Live TV directory. Restricted broadcasters remain inside the TV stage through their official channel pages. */
 (function () {
   'use strict';
 
@@ -366,81 +366,81 @@
       id: 'rotana-cinema-live',
       name: 'روتانا سينما (السعودية) — أفلام عربية',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-cinema',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-cinema-egypt-live',
       name: 'روتانا سينما (مصر) — بث مباشر',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-cinemamasr',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-comedy-live',
       name: 'روتانا كوميدي — بث مباشر',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-comedy',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-classic-official',
       name: 'روتانا كلاسيك — تراث السينما',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-classical',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-drama-live',
       name: 'روتانا دراما — مسلسلات عربية',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-drama',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-khaleejia-live',
       name: 'روتانا خليجية — برامج ودراما',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-khaleejiya',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-music-live',
       name: 'روتانا موسيقى — بث مباشر',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-music',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-clip-live',
       name: 'روتانا كليب — بث مباشر',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-clip',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-lbc-sat-live',
       name: 'روتانا LBC الفضائية — منوعات',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-lbc',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'rotana-resalah-live',
       name: 'قناة الرسالة (شبكة روتانا) — دينية وثقافية',
       category: 'rotana',
-      behavior: 'official-link',
-      watch_url: 'https://rotana.net/en/channels/live',
-      description: 'افتح صفحة المشاهدة الرسمية لشبكة روتانا؛ توفر البث يعتمد على القناة والمنطقة.'
+      behavior: 'rotana',
+      watch_url: 'https://rotana.net/en/channels/#/live/rotana-risala',
+      description: 'صفحة روتانا الرسمية داخل مساحة العرض؛ توفر البث يعتمد على القناة والمنطقة.'
     },
     {
       id: 'atfal-mawaheb-live',
@@ -676,6 +676,9 @@
     var behavior = String(channel.behavior || 'external');
     var url = safeHttps(channel.watch_url);
     if (!url) return '<span class="tv-card-cta" style="color:#B71C1C;">المصدر غير متاح</span>';
+    if (behavior === 'rotana') {
+      return '<span class="tv-card-cta"><span class="tv-card-cta-icon">▶</span>اختيار القناة داخل التلفزيون</span><span class="tv-card-source">صفحة روتانا الرسمية</span>';
+    }
     if (behavior === 'official-link') {
       return '<span class="tv-card-cta"><span class="tv-card-cta-icon">↗</span>مشاهدة من المصدر الرسمي</span><span class="tv-card-source">موقع القناة</span>';
     }
@@ -978,6 +981,45 @@
     if (fsBtn) fsBtn.style.display = 'none';
     if (title) title.textContent = channel.name || 'القناة';
     if (status) status.textContent = 'جاري تشغيل البث داخل المنصة…';
+
+    if (channel.behavior === 'rotana') {
+      var rotanaChannels = channels.filter(function (item) {
+        return item && item.is_active !== false && item.category === 'rotana' && safeHttps(item.watch_url);
+      });
+      var rotanaBox = document.createElement('div');
+      rotanaBox.className = 'tv-stage-placeholder';
+      rotanaBox.style.cssText = 'height:100%;min-height:320px;display:flex;flex-direction:column;gap:12px;padding:14px;box-sizing:border-box;';
+      var rotanaHeading = document.createElement('strong');
+      rotanaHeading.textContent = 'باقة روتانا داخل مساحة العرض';
+      var rotanaNote = document.createElement('span');
+      rotanaNote.textContent = 'اختر أي قناة من الأزرار التالية. سيتم تحميل صفحة القناة الرسمية هنا دون فتح نافذة خارجية.';
+      var rotanaChoices = document.createElement('div');
+      rotanaChoices.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;';
+      rotanaChannels.forEach(function (item) {
+        var choice = document.createElement('button');
+        choice.type = 'button';
+        choice.textContent = item.name || 'قناة روتانا';
+        choice.style.cssText = 'border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 10px;background:#16213b;color:#fff;cursor:pointer;';
+        choice.setAttribute('aria-label', 'اختيار ' + String(item.name || 'قناة روتانا'));
+        choice.onclick = function () { playInTvStage(item); };
+        if (String(item.id) === String(channel.id)) choice.style.background = '#9b6cff';
+        rotanaChoices.appendChild(choice);
+      });
+      var rotanaFrame = document.createElement('iframe');
+      rotanaFrame.src = url;
+      rotanaFrame.title = String(channel.name || 'قنوات روتانا');
+      rotanaFrame.allow = 'autoplay; fullscreen; picture-in-picture';
+      rotanaFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+      rotanaFrame.allowFullscreen = true;
+      rotanaFrame.style.cssText = 'width:100%;flex:1;min-height:220px;border:0;border-radius:12px;background:#000;';
+      rotanaBox.appendChild(rotanaHeading);
+      rotanaBox.appendChild(rotanaNote);
+      rotanaBox.appendChild(rotanaChoices);
+      rotanaBox.appendChild(rotanaFrame);
+      stage.appendChild(rotanaBox);
+      if (status) status.textContent = 'صفحة روتانا الرسمية تعمل داخل مساحة العرض.';
+      return;
+    }
 
     if (channel.behavior === 'official-link') {
       var officialBox = document.createElement('div');
