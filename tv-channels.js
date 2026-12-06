@@ -12,33 +12,20 @@
   var selectedCategory = 'all';
   var categories = {
     all: 'الكل',
+    bein: 'باقة beIN SPORTS',
+    on: 'باقة ON Sport',
     sports: 'رياضة',
     rotana: 'باقة روتانا',
     news: 'أخبار',
     aljazeera: 'باقة الجزيرة',
     nile: 'باقة النيل',
+    art: 'باقة ART',
     education: 'تعليم',
     heritage: 'تراث وترفيه',
     custom: 'محطاتي الخاصة'
   };
   var fallbackChannels = [
     // ═══ القنوات الرياضية (تعمل داخل المنصة) ═══
-    {
-      id: 'bein-sports-xtra-live',
-      name: 'beIN SPORTS XTRA — رياضة مفتوحة',
-      category: 'sports',
-      behavior: 'official-link',
-      watch_url: 'https://www.beinsportsxtra.com/',
-      description: 'افتح صفحة beIN SPORTS XTRA الرسمية؛ توفر البث المجاني قد يختلف حسب القناة والمنطقة.'
-    },
-    {
-      id: 'bein-sports-xtra-es-live',
-      name: 'beIN SPORTS XTRA 2 — مباريات دولية',
-      category: 'sports',
-      behavior: 'official-link',
-      watch_url: 'https://www.beinsportsxtra.com/',
-      description: 'افتح صفحة beIN SPORTS XTRA الرسمية؛ توفر البث المجاني قد يختلف حسب القناة والمنطقة.'
-    },
     {
       id: 'bein-sports-mena-official',
       name: 'beIN SPORTS — البث الرسمي المفتوح',
@@ -195,48 +182,8 @@
       watch_url: 'https://www.youtube.com/watch?v=gCNeDWCI0vo',
       description: 'البث الرسمي للجزيرة الإنجليزية عبر مشغل YouTube داخل المنصة.'
     },
-    {
-      id: 'aljazeera-documentary-official-live',
-      name: 'الجزيرة الوثائقية — البث الرسمي',
-      category: 'aljazeera',
-      behavior: 'official-link',
-      watch_url: 'https://www.aljazeera.net/video/live/%D8%A7%D9%84%D8%AC%D8%B2%D9%8A%D8%B1%D8%A9-%D8%A7%D9%84%D9%88%D8%AB%D8%A7%D8%A6%D9%82%D9%8A%D8%A9',
-      description: 'صفحة البث الرسمية؛ يفتح المصدر خارجيًا لأن موقع الجزيرة يمنع تضمين الصفحة داخل المنصة.'
-    },
 
     // ═══ صفحات البث الرسمية المتاحة من باقة النيل ═══
-    {
-      id: 'maspero-nile-news-official',
-      name: 'النيل للأخبار',
-      category: 'nile',
-      behavior: 'external',
-      watch_url: 'https://www.maspero.eg/stream/1',
-      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
-    },
-    {
-      id: 'maspero-nile-international-official',
-      name: 'النيل الدولية',
-      category: 'nile',
-      behavior: 'external',
-      watch_url: 'https://www.maspero.eg/stream/5',
-      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
-    },
-    {
-      id: 'maspero-nile-drama-official',
-      name: 'النيل للدراما',
-      category: 'nile',
-      behavior: 'external',
-      watch_url: 'https://www.maspero.eg/stream/19',
-      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
-    },
-    {
-      id: 'maspero-nile-cinema-official',
-      name: 'النيل سينما',
-      category: 'nile',
-      behavior: 'external',
-      watch_url: 'https://www.maspero.eg/stream/20',
-      description: 'صفحة البث الرسمية لماسبيرو تُعرض داخل المنصة؛ تشغيل الفيديو نفسه غير مؤكد.'
-    },
     {
       id: 'alhadath-live',
       name: 'الحدث الإخبارية — بث مباشر',
@@ -310,14 +257,6 @@
       behavior: 'hls',
       watch_url: 'https://shd-gcp-live.edgenextcdn.net/live/bitmovin-thaqafeyyah/28c0d2a20dbf1dc049ce15d3973f494b/index.m3u8',
       description: 'برامج ثقافية ومعرفية وتاريخية مباشرة داخل المنصة.'
-    },
-    {
-      id: 'maspero-channel-one-official',
-      name: 'القناة الأولى المصرية — بث رسمي',
-      category: 'education',
-      behavior: 'external',
-      watch_url: 'https://geo.dailymotion.com/player/xi5eg.html?video=x856hbh',
-      description: 'مشغل رسمي يعمل مباشرة داخل شاشة المنصة.'
     },
     {
       id: 'moe-madrasetna-official',
@@ -608,7 +547,20 @@
   }
 
   function categoryIcon(category) {
-    return category === 'sports' ? '🏆' : category === 'rotana' ? '🎬' : category === 'news' || category === 'aljazeera' ? '📰' : category === 'nile' ? '📺' : category === 'education' ? '🎓' : '📡';
+    return category === 'sports' || category === 'bein' || category === 'on' ? '🏆' : category === 'rotana' || category === 'art' ? '🎬' : category === 'news' || category === 'aljazeera' ? '📰' : category === 'nile' ? '📺' : category === 'education' ? '🎓' : '📡';
+  }
+
+  function channelCategory(channel) {
+    var text = String((channel && channel.name) || '') + ' ' + String((channel && channel.category_name) || '') + ' ' + String((channel && channel.description) || '');
+    var lower = text.toLowerCase();
+    if (/rotana|روتانا/.test(lower)) return 'rotana';
+    if (/al.?jazeera|الجزيرة/.test(lower)) return 'aljazeera';
+    if (/nile|النيل/.test(lower)) return 'nile';
+    if (/\bart\b|art\s*(aflam|حكايات|cinema)|راديو وتلفزيون العرب|أرت/.test(lower)) return 'art';
+    if (/bein|بي[نـ]\s*سبورت|بين سبورت/.test(lower)) return 'bein';
+    if (/on\s*time|on\s*sport|ontime|أون\s*تايم|أون\s*سبورت/.test(lower)) return 'on';
+    if (/educat|school|تعليم|مدرسة|مدرستنا|ثقاف/.test(lower)) return 'education';
+    return String((channel && channel.category) || 'custom');
   }
 
   function defaultLogo(channel) {
@@ -699,7 +651,7 @@
     var status = document.getElementById('tvChannelStatus');
     if (!host || !status) return;
     var shown = channels.filter(function (channel) {
-      return channel.is_active !== false && (selectedCategory === 'all' || channel.category === selectedCategory);
+      return channel.is_active !== false && (selectedCategory === 'all' || channelCategory(channel) === selectedCategory);
     });
     if (!shown.length) {
       host.innerHTML = '';
@@ -710,9 +662,10 @@
     host.innerHTML = shown.map(function (channel) {
       var logo = logoMarkup(channel);
       var canDelete = ownerRole() && !!verifiedOwnerSession;
-      return '<article class="tv-channel-card" data-category="' + esc(channel.category || '') + '">' +
+      var displayCategory = channelCategory(channel);
+      return '<article class="tv-channel-card" data-category="' + esc(displayCategory) + '">' +
         '<button class="tv-card-open" type="button" data-tv-open="' + esc(channel.id) + '" aria-label="فتح ' + esc(channel.name) + '">' +
-          '<div class="tv-card-head">' + logo + '<div class="tv-channel-info"><span class="tv-category-pill">' + categoryIcon(channel.category) + ' ' + esc(categories[channel.category] || 'قناة') + '</span><h3 class="tv-channel-name">' + esc(channel.name) + '</h3></div></div>' +
+          '<div class="tv-card-head">' + logo + '<div class="tv-channel-info"><span class="tv-category-pill">' + categoryIcon(displayCategory) + ' ' + esc(categories[displayCategory] || 'قناة') + '</span><h3 class="tv-channel-name">' + esc(channel.name) + '</h3></div></div>' +
           (channel.description ? '<p class="tv-channel-desc">' + esc(channel.description) + '</p>' : '') +
           '<div class="tv-card-footer">' + channelActionMarkup(channel) + '</div>' +
         '</button>' +
@@ -798,13 +751,13 @@
           '<label style="font-size:12px;font-weight:700;color:#455A64;">اسم القناة أو المحطة<input name="name" required maxlength="100" autocomplete="off" placeholder="مثال: محطتي التعليمية" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"></label>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
           '<label style="font-size:12px;font-weight:700;color:#455A64;">التصنيف<select name="category" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"><option value="custom">محطة خاصة</option><option value="sports">رياضة</option><option value="education">تعليم</option></select></label>' +
-          '<label style="font-size:12px;font-weight:700;color:#455A64;">طريقة العرض<select name="behavior" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"><option value="video">فيديو مرفوع من الجهاز (الأسهل)</option><option value="youtube">فيديو YouTube مسموح تضمينه</option><option value="hls">بث HLS أملكه أو أملك إذنًا به</option><option value="external">رابط رسمي خارجي</option></select></label>' +
+          '<label style="font-size:12px;font-weight:700;color:#455A64;">طريقة العرض<select name="behavior" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"><option value="video">فيديو من الجهاز — الأسهل</option><option value="youtube">فيديو YouTube يسمح بالتضمين</option><option value="hls">رابط بث HLS أملكه أو لدي إذن به</option><option value="external">صفحة رسمية داخل الشاشة</option></select></label>' +
         '</div>' +
-        '<label style="font-size:12px;font-weight:700;color:#455A64;">فيديو القناة من الهاتف (الطريقة الأسهل)<input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"><small style="display:block;margin-top:4px;color:#607D8B;line-height:1.7;">اختر «فيديو مرفوع من الجهاز» ثم اختر ملف الفيديو. سيعمل داخل شاشة التلفزيون دون كتابة رابط.</small></label>' +
-          '<label style="font-size:12px;font-weight:700;color:#455A64;">رابط HTTPS (اتركيه فارغًا عند رفع فيديو من الجهاز)<input name="watch_url" type="url" maxlength="2048" placeholder="https://..." style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
+        '<label style="font-size:12px;font-weight:700;color:#455A64;">فيديو القناة من الهاتف<input name="video_file" type="file" accept="video/*,.mp4,.webm,.mov,.ogg,.m4v" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"><small style="display:block;margin-top:4px;color:#607D8B;line-height:1.7;">اختر طريقة العرض «فيديو من الجهاز»، ثم اختر الفيديو. لا تحتاج إلى كتابة رابط. الحد الأقصى 100 ميجابايت.</small></label>' +
+          '<label style="font-size:12px;font-weight:700;color:#455A64;">رابط القناة (اتركه فارغًا عند اختيار فيديو من الجهاز)<input name="watch_url" type="text" maxlength="2048" placeholder="https://..." autocomplete="url" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"><small style="display:block;margin-top:4px;color:#607D8B;line-height:1.7;">للـ HLS استخدم رابط m3u8 رسميًا تملكه أو لديك إذن باستخدامه.</small></label>' +
         '<label style="font-size:12px;font-weight:700;color:#455A64;">رابط شعار اختياري<input name="logo_url" type="url" maxlength="2048" placeholder="https://..." style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
         '<label style="font-size:12px;font-weight:700;color:#455A64;">وصف مختصر<textarea name="description" maxlength="240" rows="2" placeholder="مثال: بث محاضرات قناتك الخاصة" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;resize:vertical;"></textarea></label>' +
-        '<div style="background:#FFF8E1;color:#6D4C41;border-radius:9px;padding:9px;font-size:11px;line-height:1.8;">أضيفي فقط بثًا تملكينه أو لديك إذن صريح لاستخدامه. قنوات beIN وON Time ومدرستنا تفتح من مصادرها الرسمية؛ لا نعيد بثها أو نتجاوز الاشتراك أو قيود التضمين.</div>' +
+        '<div style="background:#FFF8E1;color:#6D4C41;border-radius:9px;padding:9px;font-size:11px;line-height:1.8;">أضف فقط بثًا تملكه أو لديك إذن صريح لاستخدامه. اشتراك Xtream يُضاف من قسم «استيراد Xtream» أسفل هذا النموذج، ولا تضع اسم المستخدم أو كلمة المرور في رابط القناة.</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="tvChannelPreviewBtn" style="border:1px solid #2E7D32;border-radius:10px;padding:11px;background:#fff;color:#2E7D32;font:inherit;font-weight:800;">👁 معاينة داخل الشاشة</button><button type="submit" style="border:0;border-radius:10px;padding:11px;background:#2E7D32;color:#fff;font:inherit;font-weight:800;">＋ إضافة قناة / محطة</button></div>' +
         '<div id="tvChannelFormStatus" role="status" style="font-size:12px;line-height:1.7;"></div>' +
       '</form></section>';
@@ -912,8 +865,12 @@
       description: String(data.get('description') || '').trim()
     };
     if (input.behavior === 'video' && videoFile) {
-      if (!/^video\/(mp4|webm|quicktime|ogg)$/i.test(String(videoFile.type || '')) || videoFile.size > 50 * 1024 * 1024) {
-        if (status) { status.textContent = 'اختاري فيديو MP4 أو WebM أو MOV أو OGG لا يتجاوز 50 ميجابايت.'; status.style.color = '#B71C1C'; }
+      var videoMime = String(videoFile.type || '').toLowerCase();
+      var videoName = String(videoFile.name || '').toLowerCase();
+      var knownVideoType = /^video\/(mp4|webm|quicktime|ogg|x-m4v)$/i.test(videoMime);
+      var knownVideoExtension = /\.(mp4|webm|mov|ogg|m4v)$/i.test(videoName);
+      if ((!knownVideoType && !knownVideoExtension) || videoFile.size > 100 * 1024 * 1024) {
+        if (status) { status.textContent = 'اختاري فيديو MP4 أو WebM أو MOV أو OGG لا يتجاوز 100 ميجابايت.'; status.style.color = '#B71C1C'; }
         return;
       }
       if (status) { status.textContent = 'جاري رفع فيديو القناة…'; status.style.color = '#455A64'; }

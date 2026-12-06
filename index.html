@@ -855,7 +855,7 @@ async function loadOwnerInfo(){try{const snap=await db.collection('owner').limit
 window.addEventListener('error',e=>console.error('❌',e.error));
 window.addEventListener('unhandledrejection',e=>console.error('❌ Promise:',e.reason));
 window.addEventListener('load',()=>{setTimeout(()=>{if(typeof window.restoreAppSession==='function'&&!window.restoreAppSession())showScreen('loginScreen')},2500);loadOwnerInfo();loadAdsOnHome();loadWisdomBar();});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js?v=1.0.189').then(reg=>console.log('✅ SW registered')).catch(err=>console.log('❌ SW error:',err));});}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js?v=1.0.190').then(reg=>console.log('✅ SW registered')).catch(err=>console.log('❌ SW error:',err));});}
 async function openPublicChat() {
     if (!currentUser) { showToast('⚠️ سجل دخول'); return; }
     currentChatId = 'public_chat';
@@ -1298,14 +1298,14 @@ async function loadOwnerInfo(){try{const snap=await db.collection('owner').limit
 window.addEventListener('error',e=>console.error('❌',e.error));
 window.addEventListener('unhandledrejection',e=>console.error('❌ Promise:',e.reason));
 window.addEventListener('load',()=>{setTimeout(()=>{if(typeof window.restoreAppSession==='function'&&!window.restoreAppSession())showScreen('loginScreen')},2500);loadOwnerInfo();loadAdsOnHome();loadWisdomBar();});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js?v=1.0.189').then(reg=>console.log('✅ SW registered')).catch(err=>console.log('❌ SW error:',err));});}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js?v=1.0.190').then(reg=>console.log('✅ SW registered')).catch(err=>console.log('❌ SW error:',err));});}
 </script>
 <script src="./extras.js"></script>
 <script src="./teacher-auth.js"></script>
 <script src="./teacher.js"></script>
 <script src="./owner-approvals.js?v=1.0.170"></script>
 <script src="./azhar-curriculum.js"></script>
-<script src="./hafez-lessons-data.js?v=1.0.189"></script><script src="./hafez-prep-december-arabic-data.js?v=1.0.189"></script><script src="./hafez-prep-december-english-data.js?v=1.0.189"></script><script src="./hafez-prep-social-studies-data.js?v=1.0.189"></script><script src="./hafez-english-unified-exam-data.js?v=1.0.189"></script><script src="./hafez-primary-social-studies-data.js?v=1.0.189"></script><script src="./teacher-answer-dashboard.js?v=1.0.189"></script><script src="./teacher-workflow.js?v=1.0.189"></script>
+<script src="./hafez-lessons-data.js?v=1.0.190"></script><script src="./hafez-prep-december-arabic-data.js?v=1.0.190"></script><script src="./hafez-prep-december-english-data.js?v=1.0.190"></script><script src="./hafez-prep-social-studies-data.js?v=1.0.190"></script><script src="./hafez-english-unified-exam-data.js?v=1.0.190"></script><script src="./hafez-primary-social-studies-data.js?v=1.0.190"></script><script src="./teacher-answer-dashboard.js?v=1.0.190"></script><script src="./teacher-workflow.js?v=1.0.190"></script>
 <script src="./creativity-config.js"></script>
 <script src="./creativity.js"></script>
 <script src="./chat-config.js"></script>
@@ -1381,15 +1381,15 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 <script src="./azhar-sec1-tawhid-structure.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-chat-config.js"></script>
-<script src="./owner-auth.js?v=1.0.176"></script>
+<script src="./owner-auth.js?v=1.0.190"></script>
 <script src="./supabase-call-alerts.js?v=1.0.169"></script>
 <script src="./supabase-private-chat.js?v=1.0.180"></script>
 <script src="./feedback-system.js"></script>
 <script src="./ask-question-config.js"></script>
 <script src="./ask-question.js"></script>
 <script src="./social-news.js"></script>
-<script src="./tv-channels.js?v=1.0.184"></script>
-<script src="./tv-iptv-admin.js?v=1.0.176"></script>
+<script src="./tv-channels.js?v=1.0.190"></script>
+<script src="./tv-iptv-admin.js?v=1.0.190"></script>
 <script src="./recognition-and-azkar.js?v=1.0.168"></script>
 <script src="./quiz-competitions.js?v=1.0.95"></script>
 <script src="./certificate-workflow.js?v=1.0.97"></script>
