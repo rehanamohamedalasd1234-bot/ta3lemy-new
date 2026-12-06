@@ -173,18 +173,37 @@
     if (scanButton) scanButton.disabled = true;
     setStatus('جارٍ الاتصال بالمزود وجلب قائمة القنوات…');
     try {
-      var data = await adminRequest({
-        action: 'xtream_scan',
-        server_url: serverValue,
-        username: username.value.trim(),
-        password: password.value,
-        allow_insecure_http: allowInsecureHttp
-      });
+      var candidates = [{ server_url: serverValue, allow_insecure_http: allowInsecureHttp }];
+      if (/^https:\/\//i.test(serverValue) && allowInsecureHttp) {
+        candidates.push({ server_url: serverValue.replace(/^https:\/\//i, 'http://'), allow_insecure_http: true });
+      }
+      var data;
+      var usedCandidate = candidates[0];
+      var lastError;
+      for (var attempt = 0; attempt < candidates.length; attempt += 1) {
+        try {
+          usedCandidate = candidates[attempt];
+          if (attempt > 0) setStatus('لم يستجب HTTPS؛ نجرب HTTP تلقائيًا…');
+          data = await adminRequest({
+            action: 'xtream_scan',
+            server_url: usedCandidate.server_url,
+            username: username.value.trim(),
+            password: password.value,
+            allow_insecure_http: usedCandidate.allow_insecure_http
+          });
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt === candidates.length - 1) throw lastError;
+        }
+      }
+      server.value = usedCandidate.server_url;
+      if (scheme) scheme.value = /^http:/i.test(usedCandidate.server_url) ? 'http' : 'https';
       if (!document.getElementById('tvXtreamManager')) {
         clearScanState();
         return;
       }
-      state.credentials = { server_url: serverValue, username: username.value.trim(), password: password.value, allow_insecure_http: allowInsecureHttp };
+      state.credentials = { server_url: usedCandidate.server_url, username: username.value.trim(), password: password.value, allow_insecure_http: usedCandidate.allow_insecure_http };
       state.channels = (Array.isArray(data.channels) ? data.channels : []).map(function (channel) {
         return {
           stream_id: String(channel.stream_id || ''),
