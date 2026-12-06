@@ -37,7 +37,7 @@
       '<p style="font-size:12px;line-height:1.8;margin:6px 0 12px;color:#455A64;">املأ أربع خانات فقط: اسم الاشتراك، رابط الخادم، اسم المستخدم، وكلمة المرور. بعد ذلك اضغط «فحص الاشتراك» واختر القنوات. بيانات الدخول لا تظهر للمستخدمين ولا تُحفظ في الهاتف.</p>' +
       '<div style="display:grid;gap:9px;">' +
         '<label style="font-size:12px;font-weight:700;">اسم الاشتراك<input id="tvXtreamLabel" maxlength="80" autocomplete="off" placeholder="مثال: اشتراكي الرياضي" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"></label>' +
-        '<label style="font-size:12px;font-weight:700;">رابط خادم المزود<input id="tvXtreamServer" type="text" maxlength="512" inputmode="url" autocomplete="url" placeholder="http://0106262.xyz:80" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"><small style="display:block;margin-top:4px;color:#607D8B;line-height:1.7;">بالنسبة للرابط 0106262.xyz:80 اكتب: <bdi dir="ltr">http://0106262.xyz:80</bdi>، ثم فعّل مربع الموافقة على HTTP.</small></label>' +
+        '<div style="display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:end;"><label style="font-size:12px;font-weight:700;">الصيغة<select id="tvXtreamScheme" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;"><option value="https">HTTPS</option><option value="http">HTTP</option></select></label><label style="font-size:12px;font-weight:700;">رابط خادم المزود<input id="tvXtreamServer" type="text" maxlength="512" inputmode="url" autocomplete="url" placeholder="0106262.xyz:80 أو https://0106262.xyz:80" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label></div><small style="display:block;margin-top:-3px;color:#607D8B;line-height:1.7;">جرّب HTTPS أولًا. إذا لم يستجب المزود، اختر HTTP وفعّل الموافقة أسفل الحقول. يمكنك كتابة الرابط كاملًا أو كتابة <bdi dir="ltr">0106262.xyz:80</bdi> فقط.</small>' +
         '<label style="font-size:12px;font-weight:700;">اسم المستخدم<input id="tvXtreamUsername" maxlength="120" autocomplete="username" autocapitalize="none" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
         '<label style="font-size:12px;font-weight:700;">كلمة المرور<input id="tvXtreamPassword" type="password" maxlength="300" autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #CFD8DC;border-radius:9px;font:inherit;direction:ltr;text-align:left;"></label>' +
         '<label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid #FFCC80;border-radius:9px;background:#FFF8E1;color:#6D4C41;font-size:12px;line-height:1.8;"><input id="tvXtreamHttpAck" type="checkbox" style="width:18px;height:18px;flex:0 0 auto;margin-top:2px;"><span>أوافق على تجربة HTTP غير المشفّر. أفهم أن بيانات الدخول والبث بين خادم المنصة ومزوّد القنوات قد يطّلع عليها من يعترض هذا الاتصال.</span></label>' +
@@ -154,18 +154,14 @@
     var password = document.getElementById('tvXtreamPassword');
     var label = document.getElementById('tvXtreamLabel');
     var httpAck = document.getElementById('tvXtreamHttpAck');
+    var scheme = document.getElementById('tvXtreamScheme');
     if (!label || !label.value.trim() || !server || !username || !username.value.trim() || !password || !password.value) {
       setStatus('أدخل اسم الاشتراك ورابط الخادم واسم المستخدم وكلمة المرور.', true);
       return;
     }
     var serverValue = server.value.trim();
-    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(serverValue)) serverValue = 'http://' + serverValue;
-    if (/^https:\/\/[^/]+:80(?:\/|$)/i.test(serverValue)) {
-      serverValue = serverValue.replace(/^https:\/\//i, 'http://');
-      server.value = serverValue;
-      setStatus('تم تصحيح الرابط إلى HTTP لأن المنفذ 80 غير مشفّر. فعّل مربع الموافقة ثم اضغط الفحص.', true);
-      return;
-    }
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(serverValue)) serverValue = (scheme && scheme.value === 'http' ? 'http://' : 'https://') + serverValue;
+    if (scheme && /^https?:/i.test(serverValue)) scheme.value = serverValue.slice(0, serverValue.indexOf(':')).toLowerCase();
     var allowInsecureHttp = !!(httpAck && httpAck.checked);
     if (/^http:\/\//i.test(serverValue) && !allowInsecureHttp) {
       setStatus('فعّل مربع الموافقة على HTTP بعد قراءة التحذير، ثم اضغط الفحص مرة أخرى.', true);
@@ -311,11 +307,16 @@
     var all = card.querySelector('#tvXtreamSelectAll');
     var clear = card.querySelector('#tvXtreamClear');
     var search = card.querySelector('#tvXtreamSearch');
+    var scheme = card.querySelector('#tvXtreamScheme');
+    var server = card.querySelector('#tvXtreamServer');
     if (scan) scan.addEventListener('click', scanXtream);
     if (save) save.addEventListener('click', saveSelected);
     if (all) all.addEventListener('click', function () { selectChannels(true); });
     if (clear) clear.addEventListener('click', function () { selectChannels(false); });
     if (search) search.addEventListener('input', function () { renderChannelList(search.value); });
+    if (scheme && server) scheme.addEventListener('change', function () {
+      if (/^https?:\/\//i.test(server.value.trim())) server.value = server.value.trim().replace(/^https?:\/\//i, scheme.value + '://');
+    });
     loadSources();
   }
 
