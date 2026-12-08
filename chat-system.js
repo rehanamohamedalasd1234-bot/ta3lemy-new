@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var db = firebase.firestore();
-  var state = { mode: 'group', chatId: '', friend: null, messageUnsub: null, inboxUnsub: null, call: null, peer: null, localStream: null, remoteStream: null, callUnsub: null, candidateUnsub: null, profileAvatarLoadedFor: '', ownerClaimUid: '', ownerClaimValid: false, ownerClaimLoading: false, seenCalls: {}, candidateSeen: {}, candidateQueue: [], missedTimer: null, incomingCallId: '', mediaUrls: [] };
+  var state = { mode: 'group', chatId: '', friend: null, messageUnsub: null, inboxUnsub: null, call: null, peer: null, localStream: null, remoteStream: null, callUnsub: null, candidateUnsub: null, profileAvatarLoadedFor: '', ownerClaimUid: '', ownerClaimValid: false, ownerClaimLoading: false, seenCalls: {}, candidateSeen: {}, candidateQueue: [], missedTimer: null, incomingCallId: '', mediaUrls: [], presenceTimer: null, presenceWired: false, presenceWriting: false, lastPresenceWrite: 0 };
   var MAX_MEDIA_BYTES = 25 * 1024 * 1024;
   function me() { return window.currentUser || null; }
   function myId() {
@@ -50,6 +50,31 @@
   function safeUrl(v) { return /^https:\/\//i.test(String(v || '')) ? String(v) : ''; }
   function roleLabel(role) { return role === 'teacher' ? 'معلم' : role === 'owner' ? 'المالك' : 'طالب'; }
   function timestamp() { return new Date().toISOString(); }
+  function presenceLabel(value) {
+    var raw = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value || 0);
+    var time = raw.getTime(); if (!isFinite(time)) return 'آخر ظهور غير متاح';
+    var minutes = Math.max(0, Math.floor((Date.now() - time) / 60000));
+    if (minutes < 2) return 'متصل الآن';
+    if (minutes < 60) return 'نشط منذ ' + minutes + ' دقيقة';
+    if (minutes < 1440) return 'نشط منذ ' + Math.floor(minutes / 60) + ' ساعة';
+    return 'آخر ظهور ' + raw.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' ' + raw.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  }
+  async function touchPresence(force) {
+    if (!hasAuthIdentity() || !myId() || state.presenceWriting) return;
+    if (!force && Date.now() - state.lastPresenceWrite < 45000) return;
+    state.presenceWriting = true; state.lastPresenceWrite = Date.now();
+    try { await db.collection('public_profiles').doc(myId()).set({ lastSeenAt: timestamp() }, { merge: true }); } catch (_) {}
+    state.presenceWriting = false;
+  }
+  function startPresence() {
+    if (!hasAuthIdentity()) return;
+    touchPresence(true);
+    if (!state.presenceTimer) state.presenceTimer = setInterval(function () { if (!document.hidden) touchPresence(false); }, 60000);
+    if (!state.presenceWired) {
+      state.presenceWired = true;
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) touchPresence(true); });
+    }
+  }
   function sortIds(a, b) { return [String(a), String(b)].sort(); }
   // The original app used sorted UIDs joined by '_'; keep it canonical so old message documents stay attached.
   function friendshipId(a, b) { return sortIds(a, b).map(encodeURIComponent).join('_'); }
@@ -72,7 +97,7 @@
   function injectStyle() {
     if (document.getElementById('chatSystemStyle')) return;
     var style = document.createElement('style'); style.id = 'chatSystemStyle';
-    style.textContent = '.chatx-tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.chatx-tab{border:0;border-radius:20px;background:#edf3ee;color:#31563a;padding:9px 13px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.chatx-tab.active{background:#2E7D32;color:#fff}.chatx-row{display:flex;align-items:center;gap:11px;background:#fff;border-radius:13px;padding:11px;margin:0 0 9px;border:1px solid #edf0ed}.chatx-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;object-fit:cover;background:#e8f5e9;display:flex;align-items:center;justify-content:center;color:#2E7D32;font-size:23px}.chatx-row-info{flex:1;min-width:0}.chatx-small{font-size:12px;color:#758078;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chatx-btn{border:0;border-radius:9px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.chatx-green{background:#2E7D32;color:white}.chatx-blue{background:#1976D2;color:white}.chatx-red{background:#C62828;color:white}.chatx-grey{background:#ecefec;color:#334438}.chatx-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.chatx-file{display:none}.chatx-chat-actions{display:flex;gap:5px}.chatx-chat-actions button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:36px;height:36px;font-size:17px}.chatx-composer-extra{display:flex;gap:6px;align-items:center}.chatx-composer-extra button{border:0;background:transparent;font-size:22px;padding:5px}.chatx-emoji-pop{position:fixed;z-index:9999;bottom:80px;left:12px;right:12px;background:#fff;border-radius:14px;padding:10px;box-shadow:0 5px 25px #0003;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.chatx-emoji-pop button{border:0;background:#f5f7f5;border-radius:8px;font-size:21px;padding:7px}.chatx-msg-media{display:block;max-width:min(75vw,360px);max-height:300px;border-radius:10px;margin-top:6px}.chatx-call-screen{position:fixed;inset:0;z-index:100001;background:#14251a;color:white;display:flex;flex-direction:column;padding:14px;box-sizing:border-box}.chatx-call-stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:18px;background:#20382a}.chatx-remote-video{width:100%;height:100%;object-fit:cover}.chatx-local-video{position:absolute;right:12px;top:12px;width:110px;height:150px;object-fit:cover;border:2px solid white;border-radius:12px;background:#334}.chatx-call-controls{display:flex;justify-content:center;gap:14px;padding:16px}.chatx-call-controls button{border:0;border-radius:50%;width:56px;height:56px;font-size:22px}.chatx-incoming{position:fixed;z-index:100002;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}.chatx-incoming-card{width:100%;max-width:360px;background:#fff;border-radius:20px;padding:22px;text-align:center;color:#233}.chatx-incoming-card img{width:82px;height:82px;border-radius:50%;object-fit:cover;margin:4px auto 10px}.chatx-profile-edit{margin-top:10px}.chatx-recording{color:#C62828;font-weight:bold}';
+    style.textContent = '.chatx-tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.chatx-tab{border:0;border-radius:20px;background:#edf3ee;color:#31563a;padding:9px 13px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}.chatx-tab.active{background:#2E7D32;color:#fff}.chatx-row{display:flex;align-items:center;gap:11px;background:#fff;border-radius:13px;padding:11px;margin:0 0 9px;border:1px solid #edf0ed}.chatx-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;object-fit:cover;background:#e8f5e9;display:flex;align-items:center;justify-content:center;color:#2E7D32;font-size:23px}.chatx-row-info{flex:1;min-width:0}.chatx-small{font-size:12px;color:#758078;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chatx-presence{font-size:11px;color:#2E7D32;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chatx-btn{border:0;border-radius:9px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.chatx-green{background:#2E7D32;color:white}.chatx-blue{background:#1976D2;color:white}.chatx-red{background:#C62828;color:white}.chatx-grey{background:#ecefec;color:#334438}.chatx-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.chatx-file{display:none}.chatx-chat-actions{display:flex;gap:5px}.chatx-chat-actions button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:36px;height:36px;font-size:17px}.chatx-composer-extra{display:flex;gap:6px;align-items:center}.chatx-composer-extra button{border:0;background:transparent;font-size:22px;padding:5px}.chatx-emoji-pop{position:fixed;z-index:9999;bottom:80px;left:12px;right:12px;background:#fff;border-radius:14px;padding:10px;box-shadow:0 5px 25px #0003;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.chatx-emoji-pop button{border:0;background:#f5f7f5;border-radius:8px;font-size:21px;padding:7px}.chatx-msg-media{display:block;max-width:min(75vw,360px);max-height:300px;border-radius:10px;margin-top:6px}.chatx-call-screen{position:fixed;inset:0;z-index:100001;background:#14251a;color:white;display:flex;flex-direction:column;padding:14px;box-sizing:border-box}.chatx-call-stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:18px;background:#20382a}.chatx-remote-video{width:100%;height:100%;object-fit:cover}.chatx-local-video{position:absolute;right:12px;top:12px;width:110px;height:150px;object-fit:cover;border:2px solid white;border-radius:12px;background:#334}.chatx-call-controls{display:flex;justify-content:center;gap:14px;padding:16px}.chatx-call-controls button{border:0;border-radius:50%;width:56px;height:56px;font-size:22px}.chatx-incoming{position:fixed;z-index:100002;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}.chatx-incoming-card{width:100%;max-width:360px;background:#fff;border-radius:20px;padding:22px;text-align:center;color:#233}.chatx-incoming-card img{width:82px;height:82px;border-radius:50%;object-fit:cover;margin:4px auto 10px}.chatx-profile-edit{margin-top:10px}.chatx-recording{color:#C62828;font-weight:bold}';
     document.head.appendChild(style);
   }
   async function ensureMyPublicProfile() {
@@ -83,7 +108,7 @@
       var old = profile.exists ? profile.data() : {};
       var stage = old.stage || ''; var grade = old.grade || '';
       try { var userDoc = await db.collection('users').doc(String(user.uid)).get(); if (userDoc.exists) { var data = userDoc.data(); stage = data.stage || stage; grade = data.grade || grade; } } catch (_) {}
-      var dataOut = { displayName: user.name || old.displayName || 'مستخدم', role: window.currentRole || old.role || 'student', avatarURL: old.avatarURL || user.avatarURL || '', stage: stage, grade: grade, visible: true, updatedAt: timestamp() };
+      var dataOut = { displayName: user.name || old.displayName || 'مستخدم', role: window.currentRole || old.role || 'student', avatarURL: old.avatarURL || user.avatarURL || '', stage: stage, grade: grade, visible: true, updatedAt: timestamp(), lastSeenAt: timestamp() };
       await ref.set(dataOut, { merge: true });
       user.avatarURL = dataOut.avatarURL;
       return dataOut;
@@ -135,6 +160,7 @@
     if (window.screenHistory && window.currentScreen) window.screenHistory.push(window.currentScreen);
     if (window.showScreen) window.showScreen('messagesScreen');
     await ensureMyPublicProfile();
+    startPresence();
     listenForIncomingCalls();
     var securityNote = document.getElementById('chatSecurityNote'); if (securityNote) { securityNote.textContent = !hasAuthIdentity() ? 'الخاص وطلبات الصداقة والمكالمات تحتاج ربط الحساب بمصادقة Firebase الآمنة. يمكن فتح المجموعة، لكن إرسال الرسائل والمرفقات يتطلب تسجيل Firebase.' : 'تم توثيق الحساب؛ يظل الخاص متوقفًا حتى نشر ومراجعة قواعد Firestore وStorage.'; securityNote.style.display = hasSecureIdentity() ? 'none' : 'block'; }
     if (!state.homeTab) state.homeTab = 'chats';
@@ -154,7 +180,7 @@
     var info = document.createElement('div'); info.className = 'chatx-row-info';
     var label = roleLabel(profile.role);
     var classLabel = [profile.stage, profile.grade].filter(Boolean).join(' • ');
-    info.innerHTML = '<b>' + esc(profile.displayName || 'مستخدم') + '</b><div class="chatx-small">' + esc(label + (classLabel ? ' • ' + classLabel : '')) + '</div>';
+    info.innerHTML = '<b>' + esc(profile.displayName || 'مستخدم') + '</b><div class="chatx-small">' + esc(label + (classLabel ? ' • ' + classLabel : '')) + '</div><div class="chatx-presence">' + esc(presenceLabel(profile.lastSeenAt)) + '</div>';
     row.appendChild(avatar); row.appendChild(info);
     if (actions) row.appendChild(actions);
     return row;
@@ -168,7 +194,7 @@
       if (!otherId) continue;
       var profile = await db.collection('public_profiles').doc(String(otherId)).get().catch(function () { return null; });
       var p = profile && profile.exists ? profile.data() : {};
-      result.push({ id: otherId, displayName: p.displayName || item.names && item.names[otherId] || 'عضو', role: p.role || 'student', avatarURL: p.avatarURL || '' });
+      result.push({ id: otherId, displayName: p.displayName || item.names && item.names[otherId] || 'عضو', role: p.role || 'student', avatarURL: p.avatarURL || '', lastSeenAt: p.lastSeenAt || '' });
     }
     return result;
   }
