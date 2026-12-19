@@ -6,6 +6,27 @@
   var VERSION_URL = SITE_URL + 'version.json';
   var VERSION_FALLBACK_URL = 'https://raw.githubusercontent.com/rehanamohamedalasd1234-bot/ta3lemy-new/main/version.json';
   var MIN_SUPPORTED_VERSION = '1.0.155';
+  var isGitHubHost = false;
+  var isEmbeddedShell = false;
+  try {
+    var proto = String((window.location && window.location.protocol) || '');
+    var host = String((window.location && window.location.hostname) || '');
+    isGitHubHost = /(^|\.)github\.io$/i.test(host);
+    isEmbeddedShell = proto === 'file:' || proto === 'capacitor:' || proto === 'ionic:' || proto === 'app:' || !host;
+  } catch (_) {}
+  var useRemoteGitHub = isGitHubHost || isEmbeddedShell;
+  function getRefreshTargetUrl(paramName) {
+    try {
+      var base = useRemoteGitHub ? SITE_URL : String(window.location.href || SITE_URL);
+      var target = new URL(base);
+      target.searchParams.set(paramName || 'ta3lemy-refresh', String(Date.now()));
+      return target.href;
+    } catch (_) {
+      var fallback = new URL(SITE_URL);
+      fallback.searchParams.set(paramName || 'ta3lemy-refresh', String(Date.now()));
+      return fallback.href;
+    }
+  }
   var localVersion = '0.0.0';
   var latestVersion = null;
   var modalId = 'ta3lemyUpdateModal';
@@ -127,7 +148,7 @@
       card.appendChild(note);
     }
     var site = document.createElement('a');
-    site.href = SITE_URL;
+    site.href = useRemoteGitHub ? SITE_URL : String((window.location && window.location.origin) || SITE_URL);
     site.target = '_blank';
     site.rel = 'noopener';
     site.textContent = 'فتح المنصة عبر الإنترنت';
@@ -181,17 +202,12 @@
         var cacheKeys = await caches.keys();
         await Promise.all(cacheKeys.filter(function (key) { return /^ta3lemy-shell-|^ta3lemy-media-/.test(key); }).map(function (key) { return caches.delete(key); }));
       }
-      var target = new URL(SITE_URL);
-      target.searchParams.set('ta3lemy-refresh', String(Date.now()));
-      window.location.replace(target.href);
+      window.location.replace(getRefreshTargetUrl('ta3lemy-refresh'));
       return true;
     } catch (error) {
       // لا نوقف التحديث بسبب Service Worker غير مدعوم أو بطيء في WebView.
-      // ننتقل إلى نسخة الموقع العامة مع cache-bust، وهي آلية التحديث الأساسية.
       console.warn('Service Worker update deferred:', error);
-      var fallback = new URL(SITE_URL);
-      fallback.searchParams.set('ta3lemy-refresh', String(Date.now()));
-      window.location.replace(fallback.href);
+      window.location.replace(getRefreshTargetUrl('ta3lemy-refresh'));
       return true;
     }
   }
@@ -207,9 +223,7 @@
         await Promise.all(keys.filter(function (key) { return /^ta3lemy-shell-|^ta3lemy-media-/.test(key); }).map(function (key) { return caches.delete(key); }));
       }
     } catch (error) { console.warn('تعذر تنظيف كاش النسخة القديمة بالكامل:', error); }
-    var target = new URL(SITE_URL);
-    target.searchParams.set('ta3lemy-recover', String(Date.now()));
-    window.location.replace(target.href);
+    window.location.replace(getRefreshTargetUrl('ta3lemy-recover'));
   }
 
   function checkAppUpdate(options) {
@@ -218,10 +232,14 @@
     if (!silent) showModal({}, false, true);
     return readLocalVersion().then(function () {
       var stamp = String(Date.now());
-      return Promise.all([
-        fetch(VERSION_URL + '?cacheBust=' + stamp, { cache: 'no-store', mode: 'cors' }).then(function (response) { return response.ok ? response.json() : {}; }).catch(function () { return {}; }),
-        fetch(VERSION_FALLBACK_URL + '?cacheBust=' + stamp, { cache: 'no-store', mode: 'cors' }).then(function (response) { return response.ok ? response.json() : {}; }).catch(function () { return {}; })
-      ]).then(function (results) {
+      var checks = [
+        fetch('./version.json?cacheBust=' + stamp, { cache: 'no-store' }).then(function (response) { return response.ok ? response.json() : {}; }).catch(function () { return {}; })
+      ];
+      if (useRemoteGitHub) {
+        checks.push(fetch(VERSION_URL + '?cacheBust=' + stamp, { cache: 'no-store', mode: 'cors' }).then(function (response) { return response.ok ? response.json() : {}; }).catch(function () { return {}; }));
+        checks.push(fetch(VERSION_FALLBACK_URL + '?cacheBust=' + stamp, { cache: 'no-store', mode: 'cors' }).then(function (response) { return response.ok ? response.json() : {}; }).catch(function () { return {}; }));
+      }
+      return Promise.all(checks).then(function (results) {
         var valid = results.filter(function (item) { return item && item.version; });
         if (!valid.length) throw new Error('version request failed');
         return valid.reduce(function (best, item) { return compareVersions(item.version, best.version) > 0 ? item : best; });

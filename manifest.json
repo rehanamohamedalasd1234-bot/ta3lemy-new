@@ -1,20 +1,35 @@
 {
+  "id": "./",
   "name": "منصة الأستاذ حافظ التعليمية",
   "short_name": "منصة حافظ",
+  "description": "منصة شاملة للتعليم العام والأزهر الشريف والبكالوريا مع القرآن الكريم والمراجعات والتقييمات وتعمل دون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#2E7D32",
+  "orientation": "any",
+  "background_color": "#1B5E20",
   "theme_color": "#2E7D32",
+  "categories": ["education", "books"],
   "icons": [
     {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
-      "sizes": "192x192",
-      "type": "image/png"
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -1,7 +1,7 @@
 // Service Worker for the Hafez educational platform.
 // Shell files are prefetched for offline launch; media is stored only when the user explicitly downloads it.
 const CACHE_PREFIX = 'ta3lemy-shell-';
-const CACHE_NAME = CACHE_PREFIX + '1.0.193';
+const CACHE_NAME = CACHE_PREFIX + '1.0.194';
 const MEDIA_CACHE_NAME = 'ta3lemy-media-v1';
 const APP_SHELL = [
   './', './index.html', './extras.js', './curriculum-display-fix.js', './offline-mode.js', './navigation-fix.js', './service-worker.js', './manifest.json', './version.json', './student-image-activity.js', './app-update.js', './auth-init.js', './fix-canvas.css',
@@ -50,6 +50,13 @@ APP_SHELL.push('./creativity-studio.css');
 APP_SHELL.push('./creativity-studio.js');
 APP_SHELL.push('./lesson-taxonomy.js');
 APP_SHELL.push('./curriculum-complete-engine.js');
+APP_SHELL.push('./pwa-install.js');
+APP_SHELL.push('./icon-192.png');
+APP_SHELL.push('./icon-maskable-512.png');
+APP_SHELL.push('./apple-touch-icon.png');
+APP_SHELL.push('./keepbook-suite.js');
+APP_SHELL.push('./news-center.js');
+APP_SHELL.push('./radio-center.js');
 const APP_SHELL_PATHS = new Set(APP_SHELL.map(file => new URL(file, self.registration.scope).pathname));
 const EXTERNAL_SHELL = [
   'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js',
